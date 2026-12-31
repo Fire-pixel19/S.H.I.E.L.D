@@ -1,4 +1,4 @@
-# Contributing to AgentShield
+# Contributing to S.H.I.E.L.D
 
 > **Status:** Draft | **Last verified:** Sprint 0 | **Owner track:** D
 
@@ -14,7 +14,7 @@
 - `main` is protected: no direct pushes, CI must pass.
 - One task per branch: `feat/<task-id>-slug`, `fix/<id>-slug`, `sec/<id>-slug`.
 - Use Conventional Commits: `feat:`, `fix:`, `sec:`, `test:`, `docs:`, `chore:`.
-- Shared contracts (`agentshield/core` models, policy schema, migrations, API schemas) change in their own small PR merged before dependent work.
+- Shared contracts (`shield/core` models, policy schema, migrations, API schemas) change in their own small PR merged before dependent work.
 - Never edit a migration after merge; create a new revision.
 
 ## Pull Request Checklist

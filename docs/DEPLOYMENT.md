@@ -24,7 +24,7 @@ Compose configuration lives at [deployment/docker-compose.yml](../deployment/doc
 - `edge_net`: host port `127.0.0.1:8000` (`api` only)
 - `agent_net`: internal (`agent` to gateway only)
 - `mcp_net`: internal (`api` to MCP servers only)
-- `db_net`: internal (AgentShield services to `postgres` only)
+- `db_net`: internal (S.H.I.E.L.D services to `postgres` only)
 - `sink_net`: internal (record-only mock `http-sink` and `mail-sink`)
 
 Verified by `tests/integration/test_network_isolation.py` (`NET-01`).
@@ -46,7 +46,7 @@ The one-shot migration job runs Alembic through 0004 on db_net. It uses a separa
 
 ### Optional operations client
 
-The default policy remains unchanged. For a controlled read-only run, set AGENTSHIELD_POLICY_FILE=operations.yaml and MODEL_PROVIDER=operations-fixture before starting the API. The fixture recognizes exactly "Search documents and tasks". Its response is a scripted acknowledgement. Verify both execution events and the chain in the dashboard.
+The default policy remains unchanged. For a controlled read-only run, set SHIELD_POLICY_FILE=operations.yaml and MODEL_PROVIDER=operations-fixture before starting the API. The fixture recognizes exactly "Search documents and tasks". Its response is a scripted acknowledgement. Verify both execution events and the chain in the dashboard.
 
 An operator must provision a user and an agent through IdentityService and register and review the knowledge:search_documents and tasks:search_tasks definitions through RegistryService. A fresh database has no preconfigured identities or approved tools. Use the resulting user JWT and agent service token at the hidden prompts.
 

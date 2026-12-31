@@ -9,24 +9,24 @@ import pytest
 import uvicorn
 from sqlalchemy import create_engine
 
-from agentshield.adapters import FakeModelProvider, ModelResponse, ProposedToolAction
-from agentshield.audit.store import AuditStore, _metadata
-from agentshield.gateway import McpClientPool
-from agentshield.gateway.input import InputGateway
-from agentshield.gateway.mcp_proxy import StreamableHttpMcpClient
-from agentshield.gateway.model_proxy import ModelSecurityProxy
-from agentshield.gateway.output import OutputSecurityGateway
-from agentshield.identity.models import AuthContext, Role
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.provenance import SessionTaintTracker
-from agentshield.registry import RegistryService
-from agentshield.registry.models import metadata
-from agentshield.vault import TokenVault, generate_master_key
 from apps.operations_agent.agent import OperationsReferenceAgent
 from mcp_servers.knowledge import server as knowledge
 from mcp_servers.research import server as research
 from mcp_servers.tasks import server as tasks
+from shield.adapters import FakeModelProvider, ModelResponse, ProposedToolAction
+from shield.audit.store import AuditStore, _metadata
+from shield.gateway import McpClientPool
+from shield.gateway.input import InputGateway
+from shield.gateway.mcp_proxy import StreamableHttpMcpClient
+from shield.gateway.model_proxy import ModelSecurityProxy
+from shield.gateway.output import OutputSecurityGateway
+from shield.identity.models import AuthContext, Role
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.provenance import SessionTaintTracker
+from shield.registry import RegistryService
+from shield.registry.models import metadata
+from shield.vault import TokenVault, generate_master_key
 
 
 @asynccontextmanager

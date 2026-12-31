@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "components/status_badge.html" import status_badge, auth_badge, disp_badge %}
-{% block title %}Overview — AgentShield SOC{% endblock %}
+{% block title %}Overview — S.H.I.E.L.D SOC{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
     <h1 class="page-title">Security Overview</h1>
-    <p class="page-subtitle">Runtime enforcement telemetry from AgentShield gateway, MCP registry, audit chain, and Approval Service. Policy <code>{{ policy_version }}</code>.</p>
+    <p class="page-subtitle">Runtime enforcement telemetry from S.H.I.E.L.D gateway, MCP registry, audit chain, and Approval Service. Policy <code>{{ policy_version }}</code>.</p>
   </div>
   <div class="page-actions">
     <form method="get" action="/dashboard" class="flex-row">

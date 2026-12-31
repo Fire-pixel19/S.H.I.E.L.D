@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from agentshield.provenance.models import DataEnvelope
-from agentshield.vault.crypto import EncryptedSecret, decrypt_secret, encrypt_secret
+from shield.provenance.models import DataEnvelope
+from shield.vault.crypto import EncryptedSecret, decrypt_secret, encrypt_secret
 
 
 class AgentCheckpoint(BaseModel):

@@ -25,7 +25,7 @@ async def test_api_health_and_structured_404() -> None:
         assert resp.headers["X-Correlation-ID"] == "corr-health"
         body = resp.json()
         assert body["status"] == "ok"
-        assert body["service"] == "agentshield-api"
+        assert body["service"] == "shield-api"
 
         not_found = await client.get("/does-not-exist")
         assert not_found.status_code == 404

@@ -1,4 +1,4 @@
-# AgentShield | A read, a blocked email, and the evidence
+# S.H.I.E.L.D | A read, a blocked email, and the evidence
 
 **Target length** 2 minutes 30 seconds. Read only the quoted lines. Use the rest as camera directions.
 
@@ -23,7 +23,7 @@ The check runs both requests and exits. The second command starts a fresh sessio
 
 **Show** Live Monitoring. Hold on the empty table, then open Policies.
 
-> Imagine you give an AI assistant access to your company's documents. It needs to read them to do its job. Should that also give it permission to email someone outside the company? I built AgentShield to make those decisions separately.
+> Imagine you give an AI assistant access to your company's documents. It needs to read them to do its job. Should that also give it permission to email someone outside the company? I built S.H.I.E.L.D to make those decisions separately.
 
 ## 0:18 - 0:43 | Establish the policy
 
@@ -59,7 +59,7 @@ The check runs both requests and exits. The second command starts a fresh sessio
 
 **Show** Return to Live Monitoring. Frame both rows and hold for three seconds after the last line.
 
-> That is AgentShield. The agent proposes an action. The gateway decides whether it can run. And the operator can see the decision, the reason, and the evidence.
+> That is S.H.I.E.L.D. The agent proposes an action. The gateway decides whether it can run. And the operator can see the decision, the reason, and the evidence.
 
 ## If something goes wrong
 

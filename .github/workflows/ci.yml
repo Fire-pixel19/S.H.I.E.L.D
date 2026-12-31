@@ -34,7 +34,7 @@ jobs:
           uv run ruff format --check .
 
       - name: Type check (mypy)
-        run: uv run mypy agentshield apps mcp_servers attack_lab
+        run: uv run mypy shield apps mcp_servers attack_lab
 
       - name: Unit tests (pytest)
         run: uv run pytest -m "not integration"

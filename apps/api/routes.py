@@ -8,14 +8,14 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from agentshield.approvals import ApprovalError, ApprovalReceipt
-from agentshield.core.logging import get_correlation_id
-from agentshield.core.models import DecisionRecord, ErrorEnvelope, ToolCall
-from agentshield.identity import AuthContext, AuthenticationError, Role, UserPrincipal
-from agentshield.provenance import SensitivityLevel
-from agentshield.registry import McpServerRecord, RegistryError, ToolRecord
-from agentshield.registry.drift import reapprove_tool_version
 from apps.api.deps import GatewayContainer
+from shield.approvals import ApprovalError, ApprovalReceipt
+from shield.core.logging import get_correlation_id
+from shield.core.models import DecisionRecord, ErrorEnvelope, ToolCall
+from shield.identity import AuthContext, AuthenticationError, Role, UserPrincipal
+from shield.provenance import SensitivityLevel
+from shield.registry import McpServerRecord, RegistryError, ToolRecord
+from shield.registry.drift import reapprove_tool_version
 
 
 class LoginRequest(BaseModel):
@@ -229,7 +229,7 @@ def create_api_router(container: GatewayContainer) -> APIRouter:
             tool_rec = container.registry.get_tool(tool_call.qualified_tool_id)
             if tool_rec is None:
                 raise HTTPException(status_code=404, detail="Tool not registered")
-            from agentshield.gateway.validation import (
+            from shield.gateway.validation import (
                 ArgumentValidationError,
                 validate_tool_arguments,
             )

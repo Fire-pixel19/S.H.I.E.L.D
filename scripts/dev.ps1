@@ -18,18 +18,18 @@ switch ($Task) {
         Invoke-Step { uv run ruff check . }
         Invoke-Step { uv run ruff format --check . }
     }
-    "typecheck" { Invoke-Step { uv run mypy agentshield apps mcp_servers attack_lab } }
-    "policy-test" { Invoke-Step { uv run python -m agentshield.policy.harness } }
+    "typecheck" { Invoke-Step { uv run mypy shield apps mcp_servers attack_lab } }
+    "policy-test" { Invoke-Step { uv run python -m shield.policy.harness } }
     "test" {
         Invoke-Step { uv run pytest -m "not integration" }
-        Invoke-Step { uv run python -m agentshield.policy.harness }
+        Invoke-Step { uv run python -m shield.policy.harness }
     }
     "test-integration" { Invoke-Step { uv run pytest -m integration } }
     "audit-deps" { Invoke-Step { uv run pip-audit } }
     "check" {
         Invoke-Step { uv run ruff check . }
         Invoke-Step { uv run ruff format --check . }
-        Invoke-Step { uv run mypy agentshield apps mcp_servers attack_lab }
+        Invoke-Step { uv run mypy shield apps mcp_servers attack_lab }
         Invoke-Step { uv run pytest -m "not integration" }
     }
     "compose-config" { Invoke-Step { docker compose -f deployment/docker-compose.yml config --quiet } }

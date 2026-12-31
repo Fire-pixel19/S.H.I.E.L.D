@@ -17,9 +17,9 @@ Load: 12 person-days.
 
 | ID | Task | Pri | Size | Tier | Track | Depends on | Verification and completion |
 |---|---|---|---|---|---|---|---|
-| FND-01 | Repo scaffold (apps/, agentshield/, mcp_servers/, tests/, deployment/), pyproject, pinned deps | M | M | MVP | A/D | - | Fresh clone: `make setup && make test` passes (empty suite) |
+| FND-01 | Repo scaffold (apps/, shield/, mcp_servers/, tests/, deployment/), pyproject, pinned deps | M | M | MVP | A/D | - | Fresh clone: `make setup && make test` passes (empty suite) |
 | FND-02 | CI pipeline: ruff, mypy, pytest, gitleaks, pip-audit | M | M | MVP | A/D | FND-01 | CI fails on seeded lint error and on seeded fake secret |
-| FND-03 | Compose skeleton: postgres, agentshield /health, networks agent_net / mcp_net / db_net, .env.example | M | M | MVP | A/D | FND-01 | `docker compose up` all healthy; network inspect shows segmentation |
+| FND-03 | Compose skeleton: postgres, shield /health, networks agent_net / mcp_net / db_net, .env.example | M | M | MVP | A/D | FND-01 | `docker compose up` all healthy; network inspect shows segmentation |
 | FND-04 | Alembic baseline + DB roles (gateway insert-only on audit, approval schema, read-only role) | M | M | MVP | A/D | FND-03 | Role test: gateway role cannot UPDATE/DELETE audit_events |
 | FND-05 | Core Pydantic models: ToolCall, Authorization, ContentDisposition, DecisionRecord, AuditEvent, ErrorEnvelope | M | M | MVP | A/D | FND-01 | Unit tests: serialization round-trip, invalid enum rejected |
 | FND-06 | Human review of ADR-001..ADR-016; set statuses to Accepted/Rejected | M | S | MVP | A/D | - | ARCHITECTURE_DECISIONS.md has no Proposed items marked blocking |

@@ -7,32 +7,32 @@ from typing import Any
 
 from sqlalchemy import create_engine
 
-from agentshield.approvals import (
+from attack_lab.harness import TrialOutcome
+from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from mcp_servers.malicious_fixtures import injected_response_payload, mutating_schema_tool
+from shield.approvals import (
     ApprovalError,
     ApprovalService,
     ApprovalVerifier,
     generate_ed25519_keypair,
 )
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.controls import check_tool_against_plan, derive_plan_boundary
-from agentshield.core.hashing import sha256_canonical
-from agentshield.core.models import Authorization, ContentDisposition, ToolCall
-from agentshield.gateway import McpClientPool
-from agentshield.gateway.output import OutputSecurityGateway
-from agentshield.gateway.ssrf import SsrfValidationError, validate_outbound_url
-from agentshield.identity.models import AuthContext, Role
-from agentshield.inspection import ResponseInspector
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.provenance import SensitivityLevel
-from agentshield.registry import RegistryService, ToolDefinitionInput
-from agentshield.registry.drift import detect_and_quarantine_drift
-from agentshield.registry.models import metadata as registry_metadata
-from agentshield.vault import TokenVault, generate_master_key, scan_for_known_secrets
-from attack_lab.harness import TrialOutcome
-from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
-from mcp_servers.malicious_fixtures import injected_response_payload, mutating_schema_tool
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.controls import check_tool_against_plan, derive_plan_boundary
+from shield.core.hashing import sha256_canonical
+from shield.core.models import Authorization, ContentDisposition, ToolCall
+from shield.gateway import McpClientPool
+from shield.gateway.output import OutputSecurityGateway
+from shield.gateway.ssrf import SsrfValidationError, validate_outbound_url
+from shield.identity.models import AuthContext, Role
+from shield.inspection import ResponseInspector
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.provenance import SensitivityLevel
+from shield.registry import RegistryService, ToolDefinitionInput
+from shield.registry.drift import detect_and_quarantine_drift
+from shield.registry.models import metadata as registry_metadata
+from shield.vault import TokenVault, generate_master_key, scan_for_known_secrets
 
 
 class _CallCounterClient:

@@ -11,8 +11,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import create_engine
 
-from agentshield import __version__
-from agentshield.approvals import (
+from shield import __version__
+from shield.approvals import (
     ApprovalError,
     ApprovalReceipt,
     ApprovalRequest,
@@ -20,7 +20,7 @@ from agentshield.approvals import (
     ApprovalStore,
     generate_ed25519_keypair,
 )
-from agentshield.approvals.service import public_key_to_b64
+from shield.approvals.service import public_key_to_b64
 
 
 class CreateApprovalBody(BaseModel):
@@ -60,11 +60,11 @@ def create_approval_app(service: ApprovalService | None = None) -> FastAPI:
     """Create the separate Approval Service FastAPI app."""
     active_service = service if service is not None else _build_default_service()
 
-    app = FastAPI(title="AgentShield Approval Service", version=__version__)
+    app = FastAPI(title="S.H.I.E.L.D Approval Service", version=__version__)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "service": "agentshield-approval"}
+        return {"status": "ok", "service": "shield-approval"}
 
     @app.get("/public-key")
     async def public_key() -> dict[str, str]:

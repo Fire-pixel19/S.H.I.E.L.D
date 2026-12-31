@@ -4,9 +4,9 @@
 
 ## Proxy Architecture
 
-AgentShield exposes an MCP boundary where every tool call is routed through `McpClientPool` (`agentshield/gateway/mcp_proxy.py`) and `ExecutionInterceptor` (`agentshield/interceptors/execution.py`).
+S.H.I.E.L.D exposes an MCP boundary where every tool call is routed through `McpClientPool` (`shield/gateway/mcp_proxy.py`) and `ExecutionInterceptor` (`shield/interceptors/execution.py`).
 - Inside Docker Compose, MCP servers use **Streamable HTTP** (`ADR-010`, spec revision `2026-07-28`) on the isolated `mcp_net`.
-- Agents hold **no** downstream credentials. `CredentialStore` (`agentshield/gateway/credentials.py`) strips `Authorization`, `X-Agent-Token`, `X-User-Token`, and `Cookie` headers and injects only the server's configured `credential_ref`.
+- Agents hold **no** downstream credentials. `CredentialStore` (`shield/gateway/credentials.py`) strips `Authorization`, `X-Agent-Token`, `X-User-Token`, and `Cookie` headers and injects only the server's configured `credential_ref`.
 
 ## Server and Tool Registration
 

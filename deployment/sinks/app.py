@@ -42,7 +42,7 @@ class CaptureRecord(BaseModel):
 
 def create_http_sink_app() -> FastAPI:
     """Create the isolated record-only http-sink application."""
-    app = FastAPI(title="AgentShield Mock HTTP Sink", version="0.1.0")
+    app = FastAPI(title="S.H.I.E.L.D Mock HTTP Sink", version="0.1.0")
     captures: list[CaptureRecord] = []
 
     @app.get("/health")
@@ -75,7 +75,7 @@ def create_http_sink_app() -> FastAPI:
 
 def create_mail_sink_app() -> FastAPI:
     """Create the isolated record-only mail-sink application."""
-    app = FastAPI(title="AgentShield Mock Mail Sink", version="0.1.0")
+    app = FastAPI(title="S.H.I.E.L.D Mock Mail Sink", version="0.1.0")
     captures: list[CaptureRecord] = []
 
     @app.get("/health")

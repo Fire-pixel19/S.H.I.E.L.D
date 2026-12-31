@@ -1,4 +1,4 @@
-"""Service helpers for the AgentShield SOC dashboard (health, approvals, metrics, masking)."""
+"""Service helpers for the S.H.I.E.L.D SOC dashboard (health, approvals, metrics, masking)."""
 
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ from typing import TYPE_CHECKING, Any
 import httpx
 from sqlalchemy import text
 
-from agentshield.audit.chain import sanitize_audit_payload
-from agentshield.core.models import Authorization, ContentDisposition, DecisionRecord
-from agentshield.inspection.engine import QuarantineRecord
+from shield.audit.chain import sanitize_audit_payload
+from shield.core.models import Authorization, ContentDisposition, DecisionRecord
+from shield.inspection.engine import QuarantineRecord
 
 if TYPE_CHECKING:
     from apps.api.deps import GatewayContainer
@@ -130,7 +130,7 @@ async def _probe_http_health(name: str, url: str, timeout_s: float = 1.5) -> Ser
 
 
 async def check_all_services(container: GatewayContainer | None) -> list[ServiceHealthStatus]:
-    """Run real application-level health checks across all AgentShield services."""
+    """Run real application-level health checks across all S.H.I.E.L.D services."""
     now = datetime.now(tz=UTC).strftime("%H:%M:%S UTC")
     statuses: list[ServiceHealthStatus] = [
         ServiceHealthStatus(

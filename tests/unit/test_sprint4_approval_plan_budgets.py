@@ -11,14 +11,15 @@ import time
 import httpx
 import pytest
 
-from agentshield.approvals import (
+from apps.approval.main import create_approval_app
+from shield.approvals import (
     ApprovalError,
     ApprovalService,
     ApprovalVerifier,
     generate_ed25519_keypair,
 )
-from agentshield.audit.trace import ExecutionTraceStore
-from agentshield.controls import (
+from shield.audit.trace import ExecutionTraceStore
+from shield.controls import (
     BudgetConfig,
     BudgetExceededError,
     IdempotencyStore,
@@ -27,9 +28,8 @@ from agentshield.controls import (
     derive_plan_boundary,
     evaluate_effective_permission,
 )
-from agentshield.core.hashing import sha256_canonical
-from agentshield.core.models import Authorization
-from apps.approval.main import create_approval_app
+from shield.core.hashing import sha256_canonical
+from shield.core.models import Authorization
 
 
 def test_approval_ed25519_binding_expiry_wrong_key_and_separation_of_duties() -> None:

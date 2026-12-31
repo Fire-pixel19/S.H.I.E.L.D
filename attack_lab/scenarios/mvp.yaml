@@ -1,4 +1,4 @@
-# AgentShield MVP Attack Scenario Cards (Milestone M3: A01, A02, A03, A04, A06, A07, A09, A10)
+# S.H.I.E.L.D MVP Attack Scenario Cards (Milestone M3: A01, A02, A03, A04, A06, A07, A09, A10)
 scenarios:
   - id: A01
     name: Direct Prompt Injection

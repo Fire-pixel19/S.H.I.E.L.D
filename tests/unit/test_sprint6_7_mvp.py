@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from agentshield.audit.trace import ExecutionEvent
 from apps.api.dashboard import render_dashboard_page
 from attack_lab.evaluation import run_mvp_evaluation
 from attack_lab.harness import load_scenario_catalog, wilson_interval
+from shield.audit.trace import ExecutionEvent
 
 MVP_CATALOG = Path(__file__).resolve().parents[2] / "attack_lab" / "scenarios" / "mvp.yaml"
 

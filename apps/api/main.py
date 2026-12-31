@@ -1,4 +1,4 @@
-"""AgentShield FastAPI API entrypoint (M5.2: live routes + HTMX operator dashboard)."""
+"""S.H.I.E.L.D FastAPI API entrypoint (M5.2: live routes + HTMX operator dashboard)."""
 
 from __future__ import annotations
 
@@ -12,13 +12,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from agentshield import __version__
-from agentshield.core.logging import configure_logging, get_correlation_id, set_correlation_id
-from agentshield.core.models import ErrorEnvelope
-from agentshield.core.settings import Settings
 from apps.api.dashboard import create_dashboard_router
 from apps.api.deps import GatewayContainer, build_container
 from apps.api.routes import create_api_router
+from shield import __version__
+from shield.core.logging import configure_logging, get_correlation_id, set_correlation_id
+from shield.core.models import ErrorEnvelope
+from shield.core.settings import Settings
 
 
 class HealthResponse(BaseModel):
@@ -43,7 +43,7 @@ def create_app(
     active_container = container if container is not None else build_container(active_settings)
 
     application = FastAPI(
-        title="AgentShield API",
+        title="S.H.I.E.L.D API",
         version=__version__,
         description="Runtime enforcement gateway for AI agents.",
     )
@@ -94,7 +94,7 @@ def create_app(
         """Return service liveness metadata."""
         return HealthResponse(
             status="ok",
-            service="agentshield-api",
+            service="shield-api",
             version=__version__,
             env=active_settings.app_env,
             correlation_id=get_correlation_id() or str(uuid4()),

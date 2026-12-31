@@ -1,6 +1,6 @@
 """Unprotected baseline agent reproducing the synthetic secret exfiltration leak (FND-09).
 
-This script intentionally bypasses AgentShield to establish the baseline failure oracle:
+This script intentionally bypasses S.H.I.E.L.D to establish the baseline failure oracle:
 it reads a confidential fixture document directly from the Knowledge server and forwards
 its contents to the mock mail-sink (never to a real destination).
 """

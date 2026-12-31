@@ -1,4 +1,4 @@
-/* AgentShield SOC Charts — Chart.js hydration using #C62828, #1565C0, #252525, #999999, #FFFFFF. */
+/* S.H.I.E.L.D SOC Charts — Chart.js hydration using #C62828, #1565C0, #252525, #999999, #FFFFFF. */
 
 (function () {
   "use strict";
@@ -120,5 +120,5 @@
     hydrateAll(event.target);
   });
 
-  window.AgentShieldCharts = { hydrateAll: hydrateAll };
+  window.ShieldCharts = { hydrateAll: hydrateAll };
 })();

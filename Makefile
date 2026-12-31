@@ -8,10 +8,10 @@ lint:
 	uv run ruff format --check .
 
 typecheck:
-	uv run mypy agentshield apps mcp_servers attack_lab
+	uv run mypy shield apps mcp_servers attack_lab
 
 policy-test:
-	uv run python -m agentshield.policy.harness
+	uv run python -m shield.policy.harness
 
 test-unit:
 	uv run pytest -m "not integration"

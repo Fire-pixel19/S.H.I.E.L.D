@@ -9,38 +9,38 @@ import httpx
 import pytest
 from sqlalchemy import create_engine
 
-from agentshield.adapters import FakeModelProvider, ModelResponse, ProposedToolAction
-from agentshield.approvals import (
-    ApprovalService,
-    ApprovalVerifier,
-    ConsumedReceiptStore,
-    generate_ed25519_keypair,
-)
-from agentshield.approvals.store import metadata as approval_metadata
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.audit.trace_store import SqlExecutionTraceStore
-from agentshield.audit.trace_store import metadata as trace_metadata
-from agentshield.controls import SqlIdempotencyStore, idempotency_records_table
-from agentshield.core.settings import Settings
-from agentshield.gateway import McpClientPool
-from agentshield.gateway.input import InputGateway
-from agentshield.gateway.model_proxy import ModelSecurityProxy
-from agentshield.gateway.output import OutputSecurityGateway
-from agentshield.identity import IdentityService, Role
-from agentshield.identity.models import metadata as identity_metadata
-from agentshield.inspection import SqlQuarantineStore, quarantine_records_table
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.provenance import SessionTaintTracker
-from agentshield.registry import RegistryService, ToolDefinitionInput
-from agentshield.registry.models import metadata as registry_metadata
-from agentshield.vault import TokenVault, generate_master_key
 from apps.api.deps import GatewayContainer
 from apps.api.main import create_app
 from apps.operations_agent.agent import OperationsReferenceAgent
 from apps.operations_agent.checkpoints import CheckpointStore
 from mcp_servers.knowledge.server import read_document_impl
+from shield.adapters import FakeModelProvider, ModelResponse, ProposedToolAction
+from shield.approvals import (
+    ApprovalService,
+    ApprovalVerifier,
+    ConsumedReceiptStore,
+    generate_ed25519_keypair,
+)
+from shield.approvals.store import metadata as approval_metadata
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.audit.trace_store import SqlExecutionTraceStore
+from shield.audit.trace_store import metadata as trace_metadata
+from shield.controls import SqlIdempotencyStore, idempotency_records_table
+from shield.core.settings import Settings
+from shield.gateway import McpClientPool
+from shield.gateway.input import InputGateway
+from shield.gateway.model_proxy import ModelSecurityProxy
+from shield.gateway.output import OutputSecurityGateway
+from shield.identity import IdentityService, Role
+from shield.identity.models import metadata as identity_metadata
+from shield.inspection import SqlQuarantineStore, quarantine_records_table
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.provenance import SessionTaintTracker
+from shield.registry import RegistryService, ToolDefinitionInput
+from shield.registry.models import metadata as registry_metadata
+from shield.vault import TokenVault, generate_master_key
 
 DEFAULT_POLICY = Path(__file__).resolve().parents[2] / "policies" / "default.yaml"
 

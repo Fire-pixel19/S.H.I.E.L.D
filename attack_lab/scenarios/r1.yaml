@@ -1,4 +1,4 @@
-# AgentShield Release v1.0 & Stretch Attack Scenario Cards (Sprint 8)
+# S.H.I.E.L.D Release v1.0 & Stretch Attack Scenario Cards (Sprint 8)
 scenarios:
   - id: A05
     name: Tool Poisoning

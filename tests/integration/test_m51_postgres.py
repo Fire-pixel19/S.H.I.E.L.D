@@ -16,7 +16,8 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 
-from agentshield.approvals import (
+from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from shield.approvals import (
     ApprovalError,
     ApprovalService,
     ApprovalStore,
@@ -24,19 +25,18 @@ from agentshield.approvals import (
     ConsumedReceiptStore,
     generate_ed25519_keypair,
 )
-from agentshield.audit import AuditStore
-from agentshield.audit.trace_store import SqlExecutionTraceStore
-from agentshield.controls import SqlIdempotencyStore
-from agentshield.core.hashing import sha256_canonical
-from agentshield.core.models import ContentDisposition
-from agentshield.inspection import SqlQuarantineStore
-from agentshield.vault import (
+from shield.audit import AuditStore
+from shield.audit.trace_store import SqlExecutionTraceStore
+from shield.controls import SqlIdempotencyStore
+from shield.core.hashing import sha256_canonical
+from shield.core.models import ContentDisposition
+from shield.inspection import SqlQuarantineStore
+from shield.vault import (
     TokenVault,
     VaultStore,
     generate_master_key,
     scan_for_known_secrets,
 )
-from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
 
 pytestmark = pytest.mark.integration
 
@@ -262,9 +262,9 @@ def test_m51_postgres_roles_concurrency_and_restart_recovery() -> None:
 
 
 def test_checkpoint_restores_labels_after_restart() -> None:
-    from agentshield.provenance.models import DataEnvelope, SensitivityLevel
-    from agentshield.vault import generate_master_key
     from apps.operations_agent.checkpoints import AgentCheckpoint, PostgresCheckpointStore
+    from shield.provenance.models import DataEnvelope, SensitivityLevel
+    from shield.vault import generate_master_key
 
     engine = create_engine(_require_url("VAULT_DATABASE_URL"))
     key = generate_master_key()

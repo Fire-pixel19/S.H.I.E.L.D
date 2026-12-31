@@ -1,4 +1,4 @@
-# AgentShield Policy Guide (v0 — Sprint 1)
+# S.H.I.E.L.D Policy Guide (v0 — Sprint 1)
 
 > **Status:** Draft | **Last verified:** Sprint 1 (`DOC-01`, 2026-12-19) | **Owner track:** A
 
@@ -13,7 +13,7 @@ An operation executes only when authorization is `ALLOW` (or `REQUIRE_APPROVAL` 
 
 ## YAML Policy Format (`schema_version: v1`)
 
-Policies live under `policies/` (see [policies/default.yaml](../policies/default.yaml)) and are validated by `agentshield.policy.schema.PolicyDocument`:
+Policies live under `policies/` (see [policies/default.yaml](../policies/default.yaml)) and are validated by `shield.policy.schema.PolicyDocument`:
 - `default_authorization` is locked to `BLOCK` (default-deny).
 - `conflict_resolution` is locked to `deny_overrides`.
 - Every rule has a unique `id`, deterministic `priority`, `match` predicates (`roles`, `agents`, `qualified_tools`, `destinations`, `min_sensitivity`), and `effect` (`authorization`, `disposition`, `transforms`, `reason`).
@@ -44,7 +44,7 @@ Windows PowerShell:
 Or directly:
 
 ```bash
-uv run python -m agentshield.policy.harness --policy policies/default.yaml --cases policies/tests/default_cases.yaml
+uv run python -m shield.policy.harness --policy policies/default.yaml --cases policies/tests/default_cases.yaml
 ```
 
 Pass `--dry-run` to mark evaluations as dry-run.

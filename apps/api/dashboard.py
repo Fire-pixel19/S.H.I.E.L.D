@@ -1,4 +1,4 @@
-"""AgentShield SOC Operator Dashboard (FastAPI + Jinja2 + HTMX, FRONTEND_DESING.MD)."""
+"""S.H.I.E.L.D SOC Operator Dashboard (FastAPI + Jinja2 + HTMX, FRONTEND_DESING.MD)."""
 
 from __future__ import annotations
 
@@ -11,15 +11,6 @@ from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from agentshield import __version__
-from agentshield.approvals.service import ApprovalRequest
-from agentshield.audit.trace import ExecutionEvent
-from agentshield.core.models import Authorization, ContentDisposition, DecisionRecord, ToolCall
-from agentshield.identity import AuthenticationError, Role, UserPrincipal
-from agentshield.policy import EvaluationContext
-from agentshield.registry import RegistryError
-from agentshield.registry.drift import reapprove_tool_version
-from agentshield.registry.models import McpServerRecord, ToolRecord
 from apps.api.dashboard_service import (
     ServiceHealthStatus,
     check_all_services,
@@ -33,13 +24,22 @@ from apps.api.dashboard_service import (
     submit_approval_action,
     verify_csrf_token,
 )
+from shield import __version__
+from shield.approvals.service import ApprovalRequest
+from shield.audit.trace import ExecutionEvent
+from shield.core.models import Authorization, ContentDisposition, DecisionRecord, ToolCall
+from shield.identity import AuthenticationError, Role, UserPrincipal
+from shield.policy import EvaluationContext
+from shield.registry import RegistryError
+from shield.registry.drift import reapprove_tool_version
+from shield.registry.models import McpServerRecord, ToolRecord
 
 if TYPE_CHECKING:
     from apps.api.deps import GatewayContainer
 
 _TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
-_AUTH_COOKIE = "agentshield_jwt"
-_CSRF_COOKIE = "agentshield_csrf"
+_AUTH_COOKIE = "shield_jwt"
+_CSRF_COOKIE = "shield_csrf"
 
 templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
 
@@ -194,7 +194,7 @@ def create_dashboard_router(
     get_approvals: list[ApprovalRequest] | None = None,
     get_trace: list[ExecutionEvent] | None = None,
 ) -> APIRouter:
-    """Create the FastAPI router exposing the full AgentShield SOC Console."""
+    """Create the FastAPI router exposing the full S.H.I.E.L.D SOC Console."""
     router = APIRouter(prefix="/dashboard", tags=["dashboard"])
     static_trace = get_trace or []
     _ = get_approvals
@@ -649,7 +649,7 @@ def create_dashboard_router(
                     sanitize_evidence_payload(d.model_dump(mode="json")) for d in decisions
                 ],
             },
-            headers={"Content-Disposition": 'attachment; filename="agentshield-evidence.json"'},
+            headers={"Content-Disposition": 'attachment; filename="S.H.I.E.L.D-evidence.json"'},
         )
 
     @router.get("/policies", response_class=HTMLResponse)

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Provision only synthetic identities and allowlisted read definitions in a fresh database.
 SETUP = """import asyncio, json, os, secrets
 from apps.api.main import app
-from agentshield.identity import Role
+from shield.identity import Role
 
 c = app.state.container
 async def setup():
@@ -45,8 +45,8 @@ assert c.audit.verify_session_chain(sid)[0]
 
 REVIEW = """import secrets, httpx
 from apps.api.main import app
-from agentshield.identity import Role
-from agentshield.registry import ToolDefinitionInput
+from shield.identity import Role
+from shield.registry import ToolDefinitionInput
 
 c=app.state.container
 operator=c.identity.create_user(username="review",password=secrets.token_hex(24),role=Role.ANALYST)
@@ -134,7 +134,7 @@ def test_fresh_compose_workflow(tmp_path: Path) -> None:
         APPROVAL_DB_USER="agentshield_approval",
         APP_ENV="test",
         MODEL_PROVIDER="operations-fixture",
-        AGENTSHIELD_POLICY_FILE="operations.yaml",
+        SHIELD_POLICY_FILE="operations.yaml",
         VAULT_DATABASE_URL="postgresql+psycopg://agentshield_vault:"
         + env["VAULT_DB_PASSWORD"]
         + "@postgres:5432/agentshield",

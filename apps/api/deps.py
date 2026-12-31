@@ -1,4 +1,4 @@
-"""Dependency container wiring AgentShield services and persistence adapters (M5.2)."""
+"""Dependency container wiring S.H.I.E.L.D services and persistence adapters (M5.2)."""
 
 from __future__ import annotations
 
@@ -9,31 +9,31 @@ from typing import Protocol
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 
-from agentshield.adapters import FakeModelProvider, GeminiModelProvider, ModelProvider
-from agentshield.approvals import (
+from apps.operations_agent.agent import OperationsReferenceAgent
+from apps.operations_agent.checkpoints import CheckpointStore, PostgresCheckpointStore
+from shield.adapters import FakeModelProvider, GeminiModelProvider, ModelProvider
+from shield.approvals import (
     ApprovalVerifier,
     ConsumedReceiptStore,
 )
-from agentshield.approvals.service import public_key_from_b64
-from agentshield.audit import AuditStore
-from agentshield.audit.trace import ExecutionEvent
-from agentshield.audit.trace_store import SqlExecutionTraceStore
-from agentshield.controls import SqlIdempotencyStore
-from agentshield.core.settings import Settings
-from agentshield.gateway import McpClientPool
-from agentshield.gateway.input import InputGateway
-from agentshield.gateway.model_proxy import ModelSecurityProxy
-from agentshield.gateway.output import OutputSecurityGateway
-from agentshield.identity import IdentityService
-from agentshield.inspection import InspectionConfig, ResponseInspector, SqlQuarantineStore
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.provenance import SessionTaintTracker
-from agentshield.registry import RegistryService
-from agentshield.vault import TokenVault, VaultStore, generate_master_key
-from agentshield.vault.crypto import load_master_key_from_b64
-from apps.operations_agent.agent import OperationsReferenceAgent
-from apps.operations_agent.checkpoints import CheckpointStore, PostgresCheckpointStore
+from shield.approvals.service import public_key_from_b64
+from shield.audit import AuditStore
+from shield.audit.trace import ExecutionEvent
+from shield.audit.trace_store import SqlExecutionTraceStore
+from shield.controls import SqlIdempotencyStore
+from shield.core.settings import Settings
+from shield.gateway import McpClientPool
+from shield.gateway.input import InputGateway
+from shield.gateway.model_proxy import ModelSecurityProxy
+from shield.gateway.output import OutputSecurityGateway
+from shield.identity import IdentityService
+from shield.inspection import InspectionConfig, ResponseInspector, SqlQuarantineStore
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.provenance import SessionTaintTracker
+from shield.registry import RegistryService
+from shield.vault import TokenVault, VaultStore, generate_master_key
+from shield.vault.crypto import load_master_key_from_b64
 
 
 class TraceStoreProtocol(Protocol):
@@ -97,7 +97,7 @@ def _resolve_vault_key(settings: Settings) -> bytes:
 
 def _resolve_provider(settings: Settings) -> ModelProvider:
     if settings.model_provider.lower() == "operations-fixture":
-        from agentshield.adapters.operations import OperationsFixtureProvider
+        from shield.adapters.operations import OperationsFixtureProvider
 
         return OperationsFixtureProvider()
     if settings.model_provider.lower() == "gemini":

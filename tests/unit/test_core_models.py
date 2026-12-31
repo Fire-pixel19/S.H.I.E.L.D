@@ -8,9 +8,9 @@ import logging
 import pytest
 from pydantic import ValidationError
 
-from agentshield.core.hashing import sha256_canonical
-from agentshield.core.logging import JsonFormatter, set_correlation_id
-from agentshield.core.models import (
+from shield.core.hashing import sha256_canonical
+from shield.core.logging import JsonFormatter, set_correlation_id
+from shield.core.models import (
     AuditEvent,
     Authorization,
     ContentDisposition,
@@ -157,7 +157,7 @@ def test_json_formatter_redacts_sensitive_keys() -> None:
     set_correlation_id("corr-log-1")
     formatter = JsonFormatter()
     record = logging.LogRecord(
-        name="agentshield.test",
+        name="shield.test",
         level=logging.INFO,
         pathname=__file__,
         lineno=1,

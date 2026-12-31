@@ -1,4 +1,4 @@
-"""Alembic environment configuration for AgentShield."""
+"""Alembic environment configuration for S.H.I.E.L.D."""
 
 from __future__ import annotations
 

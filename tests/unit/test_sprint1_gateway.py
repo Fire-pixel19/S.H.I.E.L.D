@@ -11,36 +11,36 @@ from typing import Any
 import pytest
 from sqlalchemy import create_engine
 
-from agentshield.audit import AuditStore
-from agentshield.audit.cli import verify_all_sessions
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.core.models import Authorization, ContentDisposition, ToolCall
-from agentshield.gateway import (
+from attack_lab.demo_m1 import run_m1_demo
+from shield.audit import AuditStore
+from shield.audit.cli import verify_all_sessions
+from shield.audit.store import _metadata as audit_metadata
+from shield.core.models import Authorization, ContentDisposition, ToolCall
+from shield.gateway import (
     ArgumentValidationError,
     McpClientPool,
     validate_tool_arguments,
 )
-from agentshield.identity import (
+from shield.identity import (
     AuthenticationError,
     IdentityService,
     Role,
 )
-from agentshield.identity.models import AuthContext
-from agentshield.identity.models import metadata as identity_metadata
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import (
+from shield.identity.models import AuthContext
+from shield.identity.models import metadata as identity_metadata
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import (
     EvaluationContext,
     PolicyEvaluator,
     load_policy_file,
 )
-from agentshield.policy.harness import load_test_suite, run_policy_suite
-from agentshield.registry import (
+from shield.policy.harness import load_test_suite, run_policy_suite
+from shield.registry import (
     RegistryService,
     ToolDefinitionInput,
     compute_tool_fingerprint,
 )
-from agentshield.registry.models import metadata as registry_metadata
-from attack_lab.demo_m1 import run_m1_demo
+from shield.registry.models import metadata as registry_metadata
 
 DEFAULT_POLICY = Path(__file__).resolve().parents[2] / "policies" / "default.yaml"
 DEFAULT_CASES = Path(__file__).resolve().parents[2] / "policies" / "tests" / "default_cases.yaml"
@@ -335,7 +335,7 @@ async def test_m1_demo_proves_baseline_leak_and_protected_block() -> None:
     "case", ["allowed", "wrong_destination", "foreign", "invalid_schema", "routing", "quarantine"]
 )
 async def test_vault_and_inspection_boundary(case: str) -> None:
-    from agentshield.vault import TokenVault, generate_master_key
+    from shield.vault import TokenVault, generate_master_key
 
     engine = _make_sqlite_engine()
     registry = RegistryService(engine)

@@ -1,4 +1,4 @@
-# AgentShield Default Policy (v1, Sprint 0 — POL-01)
+# S.H.I.E.L.D Default Policy (v1, Sprint 0 — POL-01)
 # Default-deny, deny-overrides (ADR-005).
 # Authorization outcomes and content dispositions are strictly separate (ADR-001).
 

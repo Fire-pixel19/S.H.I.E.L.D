@@ -1,4 +1,4 @@
-/* AgentShield SOC Console — lightweight UI interactions (no inline scripts). */
+/* S.H.I.E.L.D SOC Console — lightweight UI interactions (no inline scripts). */
 
 (function () {
   "use strict";
@@ -10,7 +10,7 @@
       return;
     }
     try {
-      if (window.localStorage.getItem("agentshield_sidebar") === "collapsed") {
+      if (window.localStorage.getItem("shield_sidebar") === "collapsed") {
         sidebar.classList.add("collapsed");
       }
     } catch (_err) {
@@ -24,7 +24,7 @@
       }
       const isCollapsed = sidebar.classList.toggle("collapsed");
       try {
-        window.localStorage.setItem("agentshield_sidebar", isCollapsed ? "collapsed" : "expanded");
+        window.localStorage.setItem("shield_sidebar", isCollapsed ? "collapsed" : "expanded");
       } catch (_err) {
         // Ignore storage access errors.
       }

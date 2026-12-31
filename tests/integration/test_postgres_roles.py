@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 
-from agentshield.audit import AuditStore
+from shield.audit import AuditStore
 
 pytestmark = pytest.mark.integration
 

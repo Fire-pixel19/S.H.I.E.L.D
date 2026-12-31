@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from sqlalchemy import create_engine, text
 
-from agentshield.audit import AuditStore, verify_event_chain
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.core.models import Authorization, ContentDisposition, DecisionRecord
+from shield.audit import AuditStore, verify_event_chain
+from shield.audit.store import _metadata as audit_metadata
+from shield.core.models import Authorization, ContentDisposition, DecisionRecord
 
 
 def _make_sqlite_store() -> tuple[AuditStore, object]:
@@ -49,7 +49,7 @@ def test_audit_chain_append_verify_and_secret_sanitization() -> None:
         session_id="sess-a",
         event_type="decision_recorded",
         actor_type="policy_engine",
-        actor_id="agentshield",
+        actor_id="S.H.I.E.L.D",
         decision_id=decision.decision_id,
         payload={"authorization": "ALLOW"},
     )
@@ -79,7 +79,7 @@ def test_audit_chain_detects_tampered_payload() -> None:
         session_id="sess-t",
         event_type="decision_recorded",
         actor_type="policy_engine",
-        actor_id="agentshield",
+        actor_id="S.H.I.E.L.D",
         payload={"authorization": "BLOCK"},
     )
 

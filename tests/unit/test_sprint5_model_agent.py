@@ -8,24 +8,24 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from agentshield.adapters import (
+from apps.operations_agent.checkpoints import AgentCheckpoint, CheckpointStore
+from attack_lab.demo_m2 import run_m2_demo
+from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from shield.adapters import (
     FakeModelProvider,
     GeminiModelProvider,
     ModelMessage,
     ModelProviderError,
 )
-from agentshield.gateway.input import InputGateway, InputGatewayError
-from agentshield.gateway.model_proxy import ModelProxyBlockedError, ModelSecurityProxy
-from agentshield.provenance import (
+from shield.gateway.input import InputGateway, InputGatewayError
+from shield.gateway.model_proxy import ModelProxyBlockedError, ModelSecurityProxy
+from shield.provenance import (
     DataEnvelope,
     InstructionAuthority,
     SensitivityLevel,
     TrustLevel,
 )
-from agentshield.vault import TokenVault, generate_master_key
-from apps.operations_agent.checkpoints import AgentCheckpoint, CheckpointStore
-from attack_lab.demo_m2 import run_m2_demo
-from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from shield.vault import TokenVault, generate_master_key
 
 
 @pytest.mark.asyncio

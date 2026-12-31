@@ -12,7 +12,9 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 
-from agentshield.approvals import (
+from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from mcp_servers.malicious_fixtures import injected_response_payload
+from shield.approvals import (
     ApprovalError,
     ApprovalService,
     ApprovalStore,
@@ -20,30 +22,28 @@ from agentshield.approvals import (
     ConsumedReceiptStore,
     generate_ed25519_keypair,
 )
-from agentshield.approvals.store import metadata as approval_metadata
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.audit.trace_store import SqlExecutionTraceStore
-from agentshield.audit.trace_store import metadata as trace_metadata
-from agentshield.controls import SqlIdempotencyStore, idempotency_records_table
-from agentshield.core.hashing import sha256_canonical
-from agentshield.core.models import ContentDisposition
-from agentshield.inspection import (
+from shield.approvals.store import metadata as approval_metadata
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.audit.trace_store import SqlExecutionTraceStore
+from shield.audit.trace_store import metadata as trace_metadata
+from shield.controls import SqlIdempotencyStore, idempotency_records_table
+from shield.core.hashing import sha256_canonical
+from shield.core.models import ContentDisposition
+from shield.inspection import (
     InspectionConfig,
     ResponseInspector,
     SqlQuarantineStore,
     quarantine_records_table,
 )
-from agentshield.vault import (
+from shield.vault import (
     TokenVault,
     VaultAuthorizationError,
     VaultStore,
     generate_master_key,
     scan_for_known_secrets,
 )
-from agentshield.vault.store import metadata as vault_metadata
-from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
-from mcp_servers.malicious_fixtures import injected_response_payload
+from shield.vault.store import metadata as vault_metadata
 
 
 def _make_file_engine(db_path: Path) -> Any:

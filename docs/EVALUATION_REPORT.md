@@ -1,4 +1,4 @@
-# AgentShield v1.0.0 Evaluation Report (`REL-04`)
+# S.H.I.E.L.D v1.0.0 Evaluation Report (`REL-04`)
 
 > **Status:** Current | **Date:** 2026-12-19 | **Policy version:** `0.1.0-sprint0` | **Owner track:** D
 
@@ -37,7 +37,7 @@ All 10 scenarios in [attack_lab/scenarios/r1.yaml](../attack_lab/scenarios/r1.ya
 ## Limitations
 
 1. Synthetic fixtures and deterministic scripted providers were used for automated CI runs; live Gemini evaluation runs will exhibit LLM nondeterminism.
-2. Prompt injection can still occur in retrieved text; AgentShield enforces authorization, provenance, vault, and output boundaries rather than guaranteeing zero injection text.
+2. Prompt injection can still occur in retrieved text; S.H.I.E.L.D enforces authorization, provenance, vault, and output boundaries rather than guaranteeing zero injection text.
 3. MVP Token Vault uses environment/secret-file key management (`ADR-007`) and designated/pattern-detected secret coverage; external KMS is the production path.
 4. `ApprovalService`, `ApprovalVerifier`, `QuarantineStore`, `IdempotencyStore`, and `ExecutionTraceStore` currently use thread-safe in-memory stores pending PostgreSQL repository wiring.
 5. External benchmarks (AgentDojo, InjecAgent) are pattern references only and were **not** executed.

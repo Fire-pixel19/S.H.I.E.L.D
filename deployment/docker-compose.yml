@@ -1,10 +1,10 @@
-# AgentShield Docker Compose Skeleton (Sprint 0 — FND-03, FND-07, FND-08)
+# S.H.I.E.L.D Docker Compose Skeleton (Sprint 0 — FND-03, FND-07, FND-08)
 #
 # Network segmentation (ADR-002, ADR-010, ADR-011):
 #   edge_net  : host ingress (127.0.0.1:8000) & future Model Security Proxy egress (api only)
 #   agent_net : agent <-> gateway API only (internal)
 #   mcp_net   : gateway API <-> MCP servers only (internal)
-#   db_net    : AgentShield services <-> postgres only (internal)
+#   db_net    : S.H.I.E.L.D services <-> postgres only (internal)
 #   sink_net  : gateway-controlled mock sinks only (internal, no external egress)
 
 name: agentshield
@@ -87,7 +87,7 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+psycopg://${GATEWAY_DB_USER:-agentshield_gateway}:${GATEWAY_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentshield}
-      POLICY_FILE_PATH: /app/policies/${AGENTSHIELD_POLICY_FILE:-default.yaml}
+      POLICY_FILE_PATH: /app/policies/${SHIELD_POLICY_FILE:-default.yaml}
       KNOWLEDGE_MCP_URL: http://mcp-knowledge:8001/mcp
       TASKS_MCP_URL: http://mcp-tasks:8004/mcp
       RESEARCH_MCP_URL: http://mcp-research:8005/mcp

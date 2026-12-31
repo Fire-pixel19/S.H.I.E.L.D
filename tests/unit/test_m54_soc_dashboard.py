@@ -1,4 +1,4 @@
-"""Unit/ASGI tests for the AgentShield SOC Dashboard (FRONTEND_DESING.MD)."""
+"""Unit/ASGI tests for the S.H.I.E.L.D SOC Dashboard (FRONTEND_DESING.MD)."""
 
 from __future__ import annotations
 
@@ -9,34 +9,34 @@ import httpx
 import pytest
 from sqlalchemy import create_engine
 
-from agentshield.adapters import FakeModelProvider
-from agentshield.approvals import ApprovalVerifier, ConsumedReceiptStore, generate_ed25519_keypair
-from agentshield.approvals.store import metadata as approval_metadata
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.audit.trace_store import SqlExecutionTraceStore
-from agentshield.audit.trace_store import metadata as trace_metadata
-from agentshield.controls import SqlIdempotencyStore, idempotency_records_table
-from agentshield.core.models import ContentDisposition
-from agentshield.core.settings import Settings
-from agentshield.gateway import McpClientPool
-from agentshield.gateway.input import InputGateway
-from agentshield.gateway.model_proxy import ModelSecurityProxy
-from agentshield.gateway.output import OutputSecurityGateway
-from agentshield.identity import IdentityService, Role
-from agentshield.identity.models import metadata as identity_metadata
-from agentshield.inspection import SqlQuarantineStore, quarantine_records_table
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.provenance import SessionTaintTracker
-from agentshield.registry import RegistryService, ToolDefinitionInput
-from agentshield.registry.models import metadata as registry_metadata
-from agentshield.vault import TokenVault, generate_master_key
 from apps.api.dashboard_service import mask_sensitive
 from apps.api.deps import GatewayContainer
 from apps.api.main import create_app
 from apps.operations_agent.agent import OperationsReferenceAgent
 from apps.operations_agent.checkpoints import CheckpointStore
+from shield.adapters import FakeModelProvider
+from shield.approvals import ApprovalVerifier, ConsumedReceiptStore, generate_ed25519_keypair
+from shield.approvals.store import metadata as approval_metadata
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.audit.trace_store import SqlExecutionTraceStore
+from shield.audit.trace_store import metadata as trace_metadata
+from shield.controls import SqlIdempotencyStore, idempotency_records_table
+from shield.core.models import ContentDisposition
+from shield.core.settings import Settings
+from shield.gateway import McpClientPool
+from shield.gateway.input import InputGateway
+from shield.gateway.model_proxy import ModelSecurityProxy
+from shield.gateway.output import OutputSecurityGateway
+from shield.identity import IdentityService, Role
+from shield.identity.models import metadata as identity_metadata
+from shield.inspection import SqlQuarantineStore, quarantine_records_table
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.provenance import SessionTaintTracker
+from shield.registry import RegistryService, ToolDefinitionInput
+from shield.registry.models import metadata as registry_metadata
+from shield.vault import TokenVault, generate_master_key
 
 DEFAULT_POLICY = Path(__file__).resolve().parents[2] / "policies" / "default.yaml"
 
@@ -210,7 +210,7 @@ async def test_soc_dashboard_pages_partials_rbac_csrf_and_no_secret_leak(tmp_pat
 
         # Obtain CSRF cookie from client jar after visiting GET /dashboard/login.
         await client.get("/dashboard/login")
-        csrf_token = client.cookies["agentshield_csrf"]
+        csrf_token = client.cookies["shield_csrf"]
 
         # Policy simulator invokes real deterministic evaluator with valid CSRF.
         sim_resp = await client.post(
@@ -241,7 +241,7 @@ async def test_soc_dashboard_pages_partials_rbac_csrf_and_no_secret_leak(tmp_pat
             follow_redirects=False,
         )
         assert viewer_login.status_code == 303
-        csrf_token = client.cookies["agentshield_csrf"]
+        csrf_token = client.cookies["shield_csrf"]
 
         viewer_appr = await client.post(
             "/dashboard/approvals/req-1/approve",

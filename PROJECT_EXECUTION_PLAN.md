@@ -4,7 +4,7 @@ Status: Proposed, awaiting human approval. No implementation has started. Compan
 
 ## 1. Purpose and principle
 
-AgentShield is an independent runtime enforcement layer between AI agents and their tools and models. **The model may propose an action; AgentShield decides whether it runs.** The deterministic policy engine is the only authorization authority. Detection (heuristics, an optional AI analyst) is advisory and never grants permission.
+S.H.I.E.L.D is an independent runtime enforcement layer between AI agents and their tools and models. **The model may propose an action; S.H.I.E.L.D decides whether it runs.** The deterministic policy engine is the only authorization authority. Detection (heuristics, an optional AI analyst) is advisory and never grants permission.
 
 ## 2. Inventory of what exists
 
@@ -18,7 +18,7 @@ Everything in section 5 must be built. No component is assumed implemented becau
 
 ## 3. Architecture summary
 
-Mandatory stack: LangGraph reference agent, FastAPI backend and gateway, PostgreSQL, Docker Compose, provider abstraction (Gemini hosted, optional Ollama), MCP for tools, deterministic policy engine, independent approval component, lightweight dashboard. LangGraph is the reference framework only; AgentShield must stay framework- and provider-neutral.
+Mandatory stack: LangGraph reference agent, FastAPI backend and gateway, PostgreSQL, Docker Compose, provider abstraction (Gemini hosted, optional Ollama), MCP for tools, deterministic policy engine, independent approval component, lightweight dashboard. LangGraph is the reference framework only; S.H.I.E.L.D must stay framework- and provider-neutral.
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ flowchart LR
   API & MCPP & INT & POL & VLT & OUT & APR --> DB[(PostgreSQL: audit, provenance, policies, approvals, vault)]
 ```
 
-Three planes: **control** (registries, identity, policy, approval), **data** (gateways, proxies, interceptor, vault), **evidence** (audit, provenance, traces, metrics). AgentShield internals run as one modular FastAPI application initially (ADR-011); `approval`, `agent`, `web` and the MCP servers stay separate Compose services as the specification lists.
+Three planes: **control** (registries, identity, policy, approval), **data** (gateways, proxies, interceptor, vault), **evidence** (audit, provenance, traces, metrics). S.H.I.E.L.D internals run as one modular FastAPI application initially (ADR-011); `approval`, `agent`, `web` and the MCP servers stay separate Compose services as the specification lists.
 
 ## 4. Decision model
 
@@ -169,7 +169,7 @@ Read-only degradation is **not** permitted in the MVP. Any future degradation mu
 
 Security rules (checked against specification section 23 during FND-06):
 
-1. No side effect without a recorded AgentShield decision. 2. The model never authorizes. 3. The analyst never allows or executes. 4. The agent holds no downstream or provider credentials. 5. Executed arguments equal validated arguments. 6. Protected deployments have no direct agent-to-provider or agent-to-MCP route. 7. Fail closed. 8. Provenance labels survive transformation, summarization and checkpointing. 9. Approvals are single-use, expiring and bound to the operation. 10. Audit is append-only and hash-chained.
+1. No side effect without a recorded S.H.I.E.L.D decision. 2. The model never authorizes. 3. The analyst never allows or executes. 4. The agent holds no downstream or provider credentials. 5. Executed arguments equal validated arguments. 6. Protected deployments have no direct agent-to-provider or agent-to-MCP route. 7. Fail closed. 8. Provenance labels survive transformation, summarization and checkpointing. 9. Approvals are single-use, expiring and bound to the operation. 10. Audit is append-only and hash-chained.
 
 Information flow (ADR-006): session high-water-mark taint. Once a session has received content labelled at or above a level, outbound sink tools are restricted to allowlisted destinations or require approval. Policy decides per (label, destination, operation).
 
@@ -219,7 +219,7 @@ Sprints: 0 Foundations; 1 Gateway slice; 2 Bidirectional MCP security; 3 Provena
 Modular monolith; add directories only when they hold real code.
 
 ```text
-agentshield/            # library: core, policy, identity, provenance, vault, approvals,
+shield/            # library: core, policy, identity, provenance, vault, approvals,
                         #   audit, gateway (mcp proxy, model proxy, input, output),
                         #   interceptors, inspection, adapters (mcp, langgraph, gemini, ollama)
 apps/api/               # FastAPI app, routers, dashboard templates
@@ -246,7 +246,7 @@ Pull request checklist: task ID linked; architecture followed (or ADR referenced
 
 ## 14. Deployment plan
 
-Compose services: `api` (gateway, dashboard), `agentshield` internals within the API process or a sibling container, `approval`, `agent`, `mcp-knowledge`, `mcp-tasks`, `mcp-research` (later `mcp-repository`, `mcp-database`), `postgres`, `http-sink`, `mail-sink`; optional profile `ollama`. Networks: `agent_net` (agent to gateway only), `mcp_net` (gateway to MCP servers only), `db_net` (AgentShield services to Postgres only), `sink_net` (sinks reachable only by gateway-controlled tools). Health checks gate startup; named volume for Postgres; CPU and memory limits; non-root, read-only filesystems and dropped capabilities where practical (Sprint 8 audit); secrets from `.env` (git-ignored) and secret files. A new developer runs `cp .env.example .env`, sets the Gemini key (or uses the fake provider for offline smoke tests), then `docker compose up`. No local model is required.
+Compose services: `api` (gateway, dashboard), `shield` internals within the API process or a sibling container, `approval`, `agent`, `mcp-knowledge`, `mcp-tasks`, `mcp-research` (later `mcp-repository`, `mcp-database`), `postgres`, `http-sink`, `mail-sink`; optional profile `ollama`. Networks: `agent_net` (agent to gateway only), `mcp_net` (gateway to MCP servers only), `db_net` (S.H.I.E.L.D services to Postgres only), `sink_net` (sinks reachable only by gateway-controlled tools). Health checks gate startup; named volume for Postgres; CPU and memory limits; non-root, read-only filesystems and dropped capabilities where practical (Sprint 8 audit); secrets from `.env` (git-ignored) and secret files. A new developer runs `cp .env.example .env`, sets the Gemini key (or uses the fake provider for offline smoke tests), then `docker compose up`. No local model is required.
 
 ## 15. Definition of Done
 

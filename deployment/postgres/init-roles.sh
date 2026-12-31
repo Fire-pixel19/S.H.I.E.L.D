@@ -1,5 +1,5 @@
 #!/bin/sh
-# Initialize least-privilege schemas and roles for AgentShield (FND-04, ADR-007, ADR-008, ADR-012).
+# Initialize least-privilege schemas and roles for S.H.I.E.L.D (FND-04, ADR-007, ADR-008, ADR-012).
 # Passwords come from environment variables; never hardcode credentials.
 set -eu
 

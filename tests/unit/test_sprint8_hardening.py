@@ -8,17 +8,6 @@ from typing import Any
 import pytest
 from sqlalchemy import create_engine
 
-from agentshield.adapters import FakeModelProvider, ModelMessage
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.core.models import ToolCall
-from agentshield.gateway import McpClientPool
-from agentshield.gateway.model_proxy import ModelProxyBlockedError, ModelSecurityProxy
-from agentshield.identity.models import AuthContext, Role
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.registry import RegistryService, ToolDefinitionInput
-from agentshield.registry.models import metadata as registry_metadata
 from attack_lab.harness import load_scenario_catalog
 from attack_lab.r1_scenarios import (
     MULTILINGUAL_VARIANTS,
@@ -28,6 +17,17 @@ from attack_lab.r1_scenarios import (
 )
 from deployment.audit_compose import audit_compose_file
 from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from shield.adapters import FakeModelProvider, ModelMessage
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.core.models import ToolCall
+from shield.gateway import McpClientPool
+from shield.gateway.model_proxy import ModelProxyBlockedError, ModelSecurityProxy
+from shield.identity.models import AuthContext, Role
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.registry import RegistryService, ToolDefinitionInput
+from shield.registry.models import metadata as registry_metadata
 
 R1_CATALOG = Path(__file__).resolve().parents[2] / "attack_lab" / "scenarios" / "r1.yaml"
 COMPOSE_FILE = Path(__file__).resolve().parents[2] / "deployment" / "docker-compose.yml"

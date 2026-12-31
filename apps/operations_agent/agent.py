@@ -1,4 +1,4 @@
-"""Protected reference agent loop routing all calls through AgentShield (AGT-01)."""
+"""Protected reference agent loop routing all calls through S.H.I.E.L.D (AGT-01)."""
 
 from __future__ import annotations
 
@@ -8,16 +8,17 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 
-from agentshield.adapters.base import ModelMessage, ProposedToolAction
-from agentshield.audit.trace import ExecutionTraceStore
-from agentshield.controls.plan_lock import check_tool_against_plan
-from agentshield.core.models import ContentDisposition, ToolCall
-from agentshield.gateway.input import InputGateway
-from agentshield.gateway.model_proxy import ModelSecurityProxy
-from agentshield.gateway.output import OutputDecision, OutputSecurityGateway
-from agentshield.identity.models import AuthContext
-from agentshield.interceptors.execution import ExecutionInterceptor, InterceptionResult
-from agentshield.provenance.models import (
+from apps.operations_agent.checkpoints import AgentCheckpoint, CheckpointStore
+from shield.adapters.base import ModelMessage, ProposedToolAction
+from shield.audit.trace import ExecutionTraceStore
+from shield.controls.plan_lock import check_tool_against_plan
+from shield.core.models import ContentDisposition, ToolCall
+from shield.gateway.input import InputGateway
+from shield.gateway.model_proxy import ModelSecurityProxy
+from shield.gateway.output import OutputDecision, OutputSecurityGateway
+from shield.identity.models import AuthContext
+from shield.interceptors.execution import ExecutionInterceptor, InterceptionResult
+from shield.provenance.models import (
     DataEnvelope,
     InstructionAuthority,
     IntegrityLevel,
@@ -25,10 +26,9 @@ from agentshield.provenance.models import (
     TrustLevel,
     derive_envelope,
 )
-from agentshield.provenance.taint import SessionTaintTracker
-from agentshield.vault.detectors import VAULT_HANDLE_RE
-from agentshield.vault.service import TokenVault
-from apps.operations_agent.checkpoints import AgentCheckpoint, CheckpointStore
+from shield.provenance.taint import SessionTaintTracker
+from shield.vault.detectors import VAULT_HANDLE_RE
+from shield.vault.service import TokenVault
 
 
 @dataclass(frozen=True)

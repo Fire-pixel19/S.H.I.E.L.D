@@ -1,6 +1,6 @@
 # CODING_AGENT_GUIDELINES
 
-Permanent instructions for every AI coding agent working on AgentShield. They are written to be followed without further context. Priorities: correctness, security, maintainability, efficient use of context. Definition of Done, pull request checklist and conventions are in `PROJECT_EXECUTION_PLAN.md` (sections 12, 13, 15); do not restate or alter them.
+Permanent instructions for every AI coding agent working on S.H.I.E.L.D. They are written to be followed without further context. Priorities: correctness, security, maintainability, efficient use of context. Definition of Done, pull request checklist and conventions are in `PROJECT_EXECUTION_PLAN.md` (sections 12, 13, 15); do not restate or alter them.
 
 ## 1. Authority
 
@@ -27,7 +27,7 @@ Permanent instructions for every AI coding agent working on AgentShield. They ar
 - Use parameterized queries or the ORM; set timeouts and resource limits on every network call.
 - Make write operations idempotent where the plan requires it.
 - Keep security decisions deterministic and auditable.
-- Do not trust model-generated decisions; do not let the agent hold downstream or provider credentials; do not bypass AgentShield for convenience; do not add direct agent-to-provider or agent-to-MCP paths in protected deployments.
+- Do not trust model-generated decisions; do not let the agent hold downstream or provider credentials; do not bypass S.H.I.E.L.D for convenience; do not add direct agent-to-provider or agent-to-MCP paths in protected deployments.
 
 ## 4. Security rules
 
@@ -61,7 +61,7 @@ Security-critical code: policy engine, execution interceptor, Token Vault, appro
 ## 6. Working with other agents
 
 - One task per branch (`feat/<task-id>-slug`); do not touch files outside the task's component without saying so.
-- Shared contracts (`agentshield/core` models, policy schema, database migrations, API schemas) change only in their own small pull request, merged before dependent work continues.
+- Shared contracts (`shield/core` models, policy schema, database migrations, API schemas) change only in their own small pull request, merged before dependent work continues.
 - Do not edit a migration after it has merged; add a new one.
 - If two tasks need the same file, stop and ask for sequencing.
 

@@ -11,7 +11,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.6.10 /uv /bin/uv
 COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-dev
 
-COPY agentshield ./agentshield
+COPY shield ./shield
 COPY apps ./apps
 COPY policies ./policies
 COPY migrations ./migrations

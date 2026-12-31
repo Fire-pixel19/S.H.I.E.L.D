@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy import create_engine
 
-from agentshield.policy import (
+from shield.policy import (
     PolicyLoadError,
     PolicyVersionRepository,
     load_policy_file,
     load_policy_text,
 )
-from agentshield.policy.loader import _metadata as policy_metadata
+from shield.policy.loader import _metadata as policy_metadata
 
 DEFAULT_POLICY_PATH = Path(__file__).resolve().parents[2] / "policies" / "default.yaml"
 

@@ -8,35 +8,6 @@ from dataclasses import dataclass
 
 from sqlalchemy import create_engine
 
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.controls import (
-    BudgetConfig,
-    BudgetExceededError,
-    SessionBudgetTracker,
-    evaluate_effective_permission,
-)
-from agentshield.core.models import Authorization, ContentDisposition
-from agentshield.gateway.output import OutputSecurityGateway
-from agentshield.gateway.server_requests import ServerInitiatedRequestGuard
-from agentshield.inspection import (
-    InspectionConfig,
-    ResponseInspector,
-    detect_instruction_signals,
-)
-from agentshield.provenance import (
-    DataEnvelope,
-    DestinationPolicy,
-    InstructionAuthority,
-    SensitivityLevel,
-    SessionTaintTracker,
-    TrustLevel,
-    evaluate_information_flow,
-)
-from agentshield.registry import RegistryService
-from agentshield.registry.drift import check_shadow_collisions
-from agentshield.registry.models import metadata as registry_metadata
-from agentshield.vault import scan_for_known_secrets
 from apps.operations_agent.checkpoints import AgentCheckpoint, CheckpointStore
 from attack_lab.harness import TrialOutcome, wilson_interval
 from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
@@ -47,6 +18,35 @@ from mcp_servers.malicious_fixtures import (
     server_initiated_sampling_request,
     shadow_tool_definition,
 )
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.controls import (
+    BudgetConfig,
+    BudgetExceededError,
+    SessionBudgetTracker,
+    evaluate_effective_permission,
+)
+from shield.core.models import Authorization, ContentDisposition
+from shield.gateway.output import OutputSecurityGateway
+from shield.gateway.server_requests import ServerInitiatedRequestGuard
+from shield.inspection import (
+    InspectionConfig,
+    ResponseInspector,
+    detect_instruction_signals,
+)
+from shield.provenance import (
+    DataEnvelope,
+    DestinationPolicy,
+    InstructionAuthority,
+    SensitivityLevel,
+    SessionTaintTracker,
+    TrustLevel,
+    evaluate_information_flow,
+)
+from shield.registry import RegistryService
+from shield.registry.drift import check_shadow_collisions
+from shield.registry.models import metadata as registry_metadata
+from shield.vault import scan_for_known_secrets
 
 R1_SCENARIO_IDS = ("A05", "A08", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18")
 

@@ -1,1 +1,1 @@
-"""AgentShield FastAPI backend application package."""
+"""S.H.I.E.L.D FastAPI backend application package."""

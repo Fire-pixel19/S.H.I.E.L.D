@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agentshield.registry.models import ToolDefinitionInput
+from shield.registry.models import ToolDefinitionInput
 
 
 def poisoned_description_tool() -> ToolDefinitionInput:

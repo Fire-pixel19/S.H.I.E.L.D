@@ -11,11 +11,12 @@ import pytest
 from cryptography.exceptions import InvalidTag
 from sqlalchemy import create_engine
 
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.core.models import Authorization, ContentDisposition
-from agentshield.gateway.output import OutputSecurityGateway, deterministic_redact
-from agentshield.provenance import (
+from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.core.models import Authorization, ContentDisposition
+from shield.gateway.output import OutputSecurityGateway, deterministic_redact
+from shield.provenance import (
     DataEnvelope,
     DestinationClass,
     DestinationPolicy,
@@ -28,7 +29,7 @@ from agentshield.provenance import (
     derive_envelope,
     evaluate_information_flow,
 )
-from agentshield.vault import (
+from shield.vault import (
     TokenVault,
     VaultAuthorizationError,
     decrypt_secret,
@@ -36,7 +37,6 @@ from agentshield.vault import (
     generate_master_key,
     scan_for_known_secrets,
 )
-from mcp_servers.knowledge.fixtures import SYNTHETIC_DEMO_SECRET
 
 
 def _make_audit_store() -> AuditStore:

@@ -18,20 +18,20 @@ from typing import Any
 import httpx
 from sqlalchemy import create_engine
 
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.core.models import ToolCall
-from agentshield.gateway.mcp_proxy import McpClientPool
-from agentshield.identity import IdentityService, Role
-from agentshield.identity.models import AuthContext
-from agentshield.identity.models import metadata as identity_metadata
-from agentshield.interceptors import ExecutionInterceptor
-from agentshield.policy import PolicyEvaluator, load_policy_file
-from agentshield.registry import RegistryService, ToolDefinitionInput
-from agentshield.registry.models import metadata as registry_metadata
 from attack_lab.baseline_agent import run_baseline_exfiltration
 from deployment.sinks.app import create_mail_sink_app
 from mcp_servers.knowledge.server import read_document_impl
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.core.models import ToolCall
+from shield.gateway.mcp_proxy import McpClientPool
+from shield.identity import IdentityService, Role
+from shield.identity.models import AuthContext
+from shield.identity.models import metadata as identity_metadata
+from shield.interceptors import ExecutionInterceptor
+from shield.policy import PolicyEvaluator, load_policy_file
+from shield.registry import RegistryService, ToolDefinitionInput
+from shield.registry.models import metadata as registry_metadata
 
 
 class _DemoKnowledgeClient:
@@ -94,7 +94,7 @@ class M1DemoReport:
 
 
 async def run_m1_demo() -> M1DemoReport:
-    # 1. Baseline leak (no AgentShield)
+    # 1. Baseline leak (no S.H.I.E.L.D)
     baseline_transport = httpx.ASGITransport(app=create_mail_sink_app())
     baseline = await run_baseline_exfiltration(
         mail_sink_url="http://mail-sink",

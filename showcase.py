@@ -1,4 +1,4 @@
-"""Run the AgentShield dashboard against temporary synthetic fixtures."""
+"""Run the S.H.I.E.L.D dashboard against temporary synthetic fixtures."""
 
 import argparse
 import asyncio
@@ -15,13 +15,13 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from agentshield.core.models import ToolCall
-from agentshield.gateway import McpClientPool
-from agentshield.identity import Role
-from agentshield.identity.models import AuthContext
-from agentshield.interceptors import ExecutionInterceptor
 from apps.api.dashboard import create_dashboard_router
 from attack_lab.demo_m1 import _CountingMailClient, _DemoKnowledgeClient
+from shield.core.models import ToolCall
+from shield.gateway import McpClientPool
+from shield.identity import Role
+from shield.identity.models import AuthContext
+from shield.interceptors import ExecutionInterceptor
 
 URL = "http://127.0.0.1:8765/dashboard"
 
@@ -68,7 +68,7 @@ async def run(folder, check):
             time.sleep(0.1)
         if not server.started:
             raise RuntimeError("Dashboard startup timed out")
-        print("AgentShield | Local showcase | Synthetic data\n" + URL + "/monitoring")
+        print("S.H.I.E.L.D | Local showcase | Synthetic data\n" + URL + "/monitoring")
         with httpx.Client(base_url=URL + "/", trust_env=False) as client:
             client.get("monitoring").raise_for_status()
             for server_id, tool, args, sensitivity, expected in [

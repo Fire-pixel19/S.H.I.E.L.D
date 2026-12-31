@@ -1,4 +1,4 @@
-# AgentShield API Reference (M5.2)
+# S.H.I.E.L.D API Reference (M5.2)
 
 > **Status:** Current | **Last verified:** M5.2 (2026-12-19) | **Owner track:** C
 

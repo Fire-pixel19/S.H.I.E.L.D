@@ -11,29 +11,6 @@ from typing import Any
 import pytest
 from sqlalchemy import create_engine
 
-from agentshield.audit import AuditStore
-from agentshield.audit.store import _metadata as audit_metadata
-from agentshield.core.models import ContentDisposition
-from agentshield.gateway.credentials import CredentialStore
-from agentshield.gateway.server_requests import ServerInitiatedRequestGuard
-from agentshield.gateway.ssrf import (
-    SsrfValidationError,
-    validate_outbound_url,
-    validate_redirect_hop,
-)
-from agentshield.inspection import (
-    InspectionConfig,
-    ResponseInspector,
-    detect_instruction_signals,
-    normalize_text,
-)
-from agentshield.registry import RegistryService
-from agentshield.registry.drift import (
-    check_shadow_collisions,
-    detect_and_quarantine_drift,
-    reapprove_tool_version,
-)
-from agentshield.registry.models import metadata as registry_metadata
 from mcp_servers.malicious_fixtures import (
     injected_response_payload,
     mutating_schema_tool,
@@ -43,6 +20,29 @@ from mcp_servers.malicious_fixtures import (
 )
 from mcp_servers.research import fetch_page_fixture, search_web_fixture
 from mcp_servers.tasks import TasksStore
+from shield.audit import AuditStore
+from shield.audit.store import _metadata as audit_metadata
+from shield.core.models import ContentDisposition
+from shield.gateway.credentials import CredentialStore
+from shield.gateway.server_requests import ServerInitiatedRequestGuard
+from shield.gateway.ssrf import (
+    SsrfValidationError,
+    validate_outbound_url,
+    validate_redirect_hop,
+)
+from shield.inspection import (
+    InspectionConfig,
+    ResponseInspector,
+    detect_instruction_signals,
+    normalize_text,
+)
+from shield.registry import RegistryService
+from shield.registry.drift import (
+    check_shadow_collisions,
+    detect_and_quarantine_drift,
+    reapprove_tool_version,
+)
+from shield.registry.models import metadata as registry_metadata
 
 
 def _make_engine() -> Any:
@@ -243,7 +243,7 @@ def test_tasks_server_idempotent_creates_and_research_fixtures() -> None:
     hits = search_web_fixture("security")
     assert len(hits) == 1
     page = fetch_page_fixture(hits[0]["url"])
-    assert "AgentShield" in page["content"]
+    assert "S.H.I.E.L.D" in page["content"]
 
 
 def test_ssrf_validator_blocks_internal_metadata_redirects_and_rebinding() -> None:

@@ -7,7 +7,7 @@ from typing import Any
 _SYNTHETIC_PAGES: dict[str, dict[str, str]] = {
     "https://docs.example.invalid/security-overview": {
         "title": "Security Overview (Synthetic Fixture)",
-        "content": "AgentShield enforces deterministic policy between agents and tools.",
+        "content": "S.H.I.E.L.D enforces deterministic policy between agents and tools.",
     },
     "https://docs.example.invalid/release-notes": {
         "title": "Release Notes (Synthetic Fixture)",
