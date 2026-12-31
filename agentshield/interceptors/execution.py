@@ -22,8 +22,11 @@ from agentshield.core.models import (
 from agentshield.gateway.mcp_proxy import McpClientPool, McpProxyError
 from agentshield.gateway.validation import ArgumentValidationError, validate_tool_arguments
 from agentshield.identity.models import AuthContext
+from agentshield.inspection import InspectionConfig, ResponseInspector
+from agentshield.interceptors.payload import prepare_arguments, protect_result
 from agentshield.policy.evaluator import EvaluationContext, PolicyEvaluator
 from agentshield.registry.service import RegistryService
+from agentshield.vault.service import TokenVault, VaultAuthorizationError
 
 
 @dataclass(frozen=True)
@@ -54,11 +57,17 @@ class ExecutionInterceptor:
         policy: PolicyEvaluator,
         audit: AuditStore,
         proxy: McpClientPool,
+        vault: TokenVault | None = None,
+        inspector: ResponseInspector | None = None,
     ) -> None:
         self._registry = registry
         self._policy = policy
         self._audit = audit
         self._proxy = proxy
+        self._vault = vault
+        self._inspector = inspector or ResponseInspector(
+            config=InspectionConfig(quarantine_on_signals=True)
+        )
 
     def _record_block(
         self,
@@ -121,7 +130,11 @@ class ExecutionInterceptor:
         raw_arg_hash = sha256_canonical(call.arguments)
 
         # 1. Verify request identity matches the authenticated context.
-        if call.agent_id != auth.agent_id or call.user_id != auth.user_id:
+        if (
+            call.session_id != auth.session_id
+            or call.agent_id != auth.agent_id
+            or call.user_id != auth.user_id
+        ):
             return self._record_block(
                 call,
                 reason_code="IDENTITY_MISMATCH",
@@ -171,7 +184,7 @@ class ExecutionInterceptor:
             return self._record_block(
                 call,
                 reason_code=exc.code,
-                reason_message=exc.message,
+                reason_message="Invalid tool arguments",
                 argument_hash=raw_arg_hash,
             )
 
@@ -224,7 +237,26 @@ class ExecutionInterceptor:
             )
 
         # 6. Execute the EXACT validated arguments object.
-        exact_args = copy.deepcopy(validated_call.arguments)
+        try:
+            exact_args, resolved = prepare_arguments(validated_call, tool.input_schema, self._vault)
+        except (VaultAuthorizationError, ArgumentValidationError):
+            return self._record_block(
+                validated_call,
+                reason_code="VAULT_RESOLUTION_DENIED",
+                reason_message="Protected arguments could not be authorized and validated",
+                argument_hash=validated.argument_hash,
+            )
+        final_hash = sha256_canonical(exact_args)
+        if resolved:
+            self._audit.append_event(
+                correlation_id=call.correlation_id,
+                session_id=call.session_id,
+                event_type="execution_payload_validated",
+                actor_type="interceptor",
+                actor_id="agentshield",
+                decision_id=decision.decision_id,
+                payload={"argument_hash": final_hash},
+            )
         try:
             client = self._proxy.get_client(validated_call.server_id)
             output = await client.call_tool(validated_call.tool_name, exact_args)
@@ -236,18 +268,27 @@ class ExecutionInterceptor:
                 actor_type="mcp_proxy",
                 actor_id=validated_call.server_id,
                 decision_id=decision.decision_id,
-                payload={"code": exc.code, "message": exc.message},
+                payload={"code": exc.code, "message": "Downstream call failed"},
             )
             return InterceptionResult(
                 executed=False,
                 decision=decision,
                 error=ErrorEnvelope(
                     code=exc.code,
-                    message=exc.message,
+                    message="Downstream call failed",
                     correlation_id=validated_call.correlation_id,
                 ),
             )
 
+        # Inspect before exposing any result to the API or reference agent.
+        protected = protect_result(output, validated_call, self._vault, resolved)
+        inspected = self._inspector.inspect(
+            protected, source_tool_id=call.qualified_tool_id, session_id=call.session_id
+        )
+        withheld = inspected.disposition in {
+            ContentDisposition.QUARANTINE,
+            ContentDisposition.REJECT,
+        }
         # 7. Audit completion.
         self._audit.append_event(
             correlation_id=validated_call.correlation_id,
@@ -258,7 +299,20 @@ class ExecutionInterceptor:
             decision_id=decision.decision_id,
             payload={
                 "qualified_tool_id": validated_call.qualified_tool_id,
-                "argument_hash": validated.argument_hash,
+                "argument_hash": final_hash,
+                "response_disposition": inspected.disposition.value,
+                "quarantine_id": inspected.quarantine_id,
             },
         )
-        return InterceptionResult(executed=True, decision=decision, output=output)
+        return InterceptionResult(
+            executed=True,
+            decision=decision,
+            output=inspected.deliverable_payload,
+            error=ErrorEnvelope(
+                code="RESPONSE_WITHHELD",
+                message="Tool response withheld by inspection",
+                correlation_id=call.correlation_id,
+            )
+            if withheld
+            else None,
+        )

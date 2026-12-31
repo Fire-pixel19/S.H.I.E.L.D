@@ -133,3 +133,48 @@ class SqlExecutionTraceStore:
                 )
                 for row in rows
             ]
+
+    def list_by_correlation(self, correlation_id: str) -> list[ExecutionEvent]:
+        """Return ordered execution trace events matching a correlation ID."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                select(execution_events_table)
+                .where(execution_events_table.c.correlation_id == correlation_id)
+                .order_by(execution_events_table.c.sequence.asc())
+            ).mappings()
+            return [
+                ExecutionEvent(
+                    event_id=str(row["event_id"]),
+                    session_id=str(row["session_id"]),
+                    correlation_id=str(row["correlation_id"]),
+                    sequence=int(row["sequence"]),
+                    stage=str(row["stage"]),
+                    summary=str(row["summary"]),
+                    metadata=dict(row["metadata"]),
+                    occurred_at=_as_utc(row["occurred_at"]),
+                )
+                for row in rows
+            ]
+
+    def list_recent(self, *, limit: int = 100) -> list[ExecutionEvent]:
+        """Return recent execution events across sessions ordered newest first."""
+        stmt = (
+            select(execution_events_table)
+            .order_by(execution_events_table.c.occurred_at.desc())
+            .limit(max(1, min(limit, 500)))
+        )
+        with self._connect() as conn:
+            rows = conn.execute(stmt).mappings()
+            return [
+                ExecutionEvent(
+                    event_id=str(row["event_id"]),
+                    session_id=str(row["session_id"]),
+                    correlation_id=str(row["correlation_id"]),
+                    sequence=int(row["sequence"]),
+                    stage=str(row["stage"]),
+                    summary=str(row["summary"]),
+                    metadata=dict(row["metadata"]),
+                    occurred_at=_as_utc(row["occurred_at"]),
+                )
+                for row in rows
+            ]

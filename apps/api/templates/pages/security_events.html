@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import auth_badge, disp_badge, risk_badge %}
+{% block title %}Security Events — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Security Events</h1>
+    <p class="page-subtitle">Blocked authorizations, rejected payloads, and quarantined tool responses. All sensitive values are masked.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Quarantined &amp; Rejected Content</h2>
+    <span class="panel-meta">{{ quarantine_records|length }} record(s)</span>
+  </div>
+  {% if quarantine_records %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Quarantine ID</th>
+          <th>Source Tool</th>
+          <th>Session</th>
+          <th>Disposition</th>
+          <th>Reasons</th>
+          <th>Payload Hash</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for q in quarantine_records %}
+        <tr>
+          <td class="mono">{{ q.recorded_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td><code>{{ q.quarantine_id[:12] }}</code></td>
+          <td><code>{{ q.source_tool_id }}</code></td>
+          <td><a class="mono" href="/dashboard/sessions?session_id={{ q.session_id }}">{{ q.session_id[:12] }}</a></td>
+          <td>{{ disp_badge(q.disposition.value) }}</td>
+          <td>{{ ', '.join(q.reasons) }}</td>
+          <td class="mono">{{ q.payload_hash[:16] }}...</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <strong>No quarantined payloads recorded</strong>
+      Suspicious MCP tool responses flagged by ResponseInspector appear here automatically.
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Blocked Policy Decisions &amp; Detections</h2>
+    <span class="panel-meta">{{ events|length }} event(s)</span>
+  </div>
+  <form class="filter-bar" method="get" action="/dashboard/security-events">
+    <input type="text" name="q" value="{{ query }}" placeholder="Filter by tool, rule, session...">
+    <button class="btn btn-primary" type="submit">Filter</button>
+    <a class="btn" href="/dashboard/security-events">Reset</a>
+  </form>
+  {% if events %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Event ID</th>
+          <th>Category</th>
+          <th>Severity</th>
+          <th>Tool</th>
+          <th>Authorization</th>
+          <th>Disposition</th>
+          <th>Session</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="mono">{{ e.decision.decided_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td><code>{{ e.decision.decision_id[:10] }}</code></td>
+          <td>{{ e.category }}</td>
+          <td>{{ risk_badge(e.severity) }}</td>
+          <td><code>{{ e.decision.qualified_tool_id }}</code></td>
+          <td>{{ auth_badge(e.decision.authorization.value) }}</td>
+          <td>{{ disp_badge(e.decision.disposition.value) }}</td>
+          <td><a class="mono" href="/dashboard/monitoring?decision_id={{ e.decision.decision_id }}">{{ e.decision.session_id[:12] }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <strong>No blocked security events found</strong>
+      Policy denials, default-deny blocks, and restricted/rejected detections will be listed here.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% from "components/status_badge.html" import status_badge %}
+<div class="grid-health">
+  {% for svc in services %}
+    <div class="health-card">
+      <div class="health-top">
+        <span class="health-name">{{ svc.name }}</span>
+        {{ status_badge(svc.status) }}
+      </div>
+      <div class="health-detail">
+        {% if svc.latency_ms is not none %}{{ svc.latency_ms }} ms · {% endif %}{{ svc.detail or 'No detail' }}
+      </div>
+      <div class="health-detail">Checked {{ svc.checked_at }}</div>
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,77 @@
+{% from "components/status_badge.html" import status_badge, risk_badge %}
+{% if action_message %}
+  <div class="alert alert-success">{{ action_message }}</div>
+{% endif %}
+{% if action_error %}
+  <div class="alert alert-error">{{ action_error }}</div>
+{% endif %}
+{% if approval_error %}
+  <div class="alert alert-error">
+    <strong>Approval Service Error:</strong> {{ approval_error }}
+  </div>
+{% endif %}
+
+{% if requests %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Request ID</th>
+        <th>Tool</th>
+        <th>Session</th>
+        <th>Requester</th>
+        <th>Risk</th>
+        <th>Arg Hash</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for req in requests %}
+      <tr>
+        <td><code>{{ (req.request_id or '')[:12] }}</code></td>
+        <td><code>{{ req.qualified_tool_id }}</code></td>
+        <td class="mono">{{ (req.session_id or '')[:12] }}</td>
+        <td class="mono">{{ req.requester_user_id }}</td>
+        <td>{{ risk_badge(req.risk_level) }}</td>
+        <td class="mono">{{ (req.argument_hash or '')[:16] }}</td>
+        <td>{{ status_badge(req.status) }}</td>
+        <td>
+          {% if (req.status or '')|lower == 'pending' %}
+            <div class="flex-row">
+              <form
+                method="post"
+                action="/dashboard/approvals/{{ req.request_id }}/approve"
+                hx-post="/dashboard/approvals/{{ req.request_id }}/approve"
+                hx-target="#approvals-queue-wrap"
+                hx-swap="innerHTML"
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-sm btn-success" type="submit">Approve</button>
+              </form>
+              <form
+                method="post"
+                action="/dashboard/approvals/{{ req.request_id }}/reject"
+                hx-post="/dashboard/approvals/{{ req.request_id }}/reject"
+                hx-target="#approvals-queue-wrap"
+                hx-swap="innerHTML"
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-sm btn-danger" type="submit">Reject</button>
+              </form>
+            </div>
+          {% else %}
+            <span class="text-muted mono">{{ req.approved_by or '-' }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif not approval_error %}
+  <div class="empty-state">
+    <strong>No approval requests in queue</strong>
+    Sensitive tool operations requiring human oversight appear here via the independent Approval Service.
+  </div>
+{% endif %}

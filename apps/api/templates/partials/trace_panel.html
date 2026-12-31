@@ -1,0 +1,41 @@
+{% from "components/status_badge.html" import status_badge %}
+{% if session_id and chain_ok is not none %}
+  <div class="alert {% if chain_ok %}alert-success{% else %}alert-error{% endif %}">
+    Audit chain for <code>{{ session_id }}</code>:
+    {{ status_badge('VALID' if chain_ok else 'INVALID') }}
+    {% if chain_ok %} (OK){% endif %}
+    {% if event_count is defined %} · {{ event_count }} event(s) checked{% endif %}
+    {% if chain_error %} — {{ chain_error }}{% endif %}
+  </div>
+{% endif %}
+{% if trace_events %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Seq</th>
+          <th>Stage</th>
+          <th>Summary</th>
+          <th>Correlation</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in trace_events %}
+        <tr>
+          <td class="mono">{{ ev.sequence }}</td>
+          <td><code>{{ ev.stage }}</code></td>
+          <td>{{ ev.summary }}</td>
+          <td><code>{{ ev.correlation_id[:12] }}</code></td>
+          <td class="mono">{{ ev.occurred_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <strong>No execution trace events recorded</strong>
+    Select a session and run verification to inspect its ordered execution trace and hash chain.
+  </div>
+{% endif %}

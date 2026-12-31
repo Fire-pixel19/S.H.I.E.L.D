@@ -38,10 +38,9 @@
 - **Detokenization boundary:** `TokenVault.detokenize(...)` requires `authorized=True`, matching `session_id`, unexpired TTL, permitted destination, and permitted operation. Every allowed and denied attempt is audited without raw secret values.
 - **Leak prevention:** `OutputSecurityGateway` (`OUT-01`/`OUT-02`) redacts handles and secret patterns deterministically under `RESTRICT` (storing the transform SHA-256 hash) or returns `REJECT` when output sensitivity exceeds entitlement.
 
-## Planned Controls
+## Runtime controls
 
-- `[Planned]` Independent Approval Service with Ed25519 receipts, plan lock, budgets (Sprint 4: `APR-*`, `PLN-*`, `BUD-*`)
-- `[Planned]` Model Security Proxy and LangGraph reference agent (Sprint 5: `MDL-*`, `AGT-*`)
+The approval service signs exact operations. The API verifies a receipt against the normalized arguments and current tool fingerprint and records rejection of invalid or reused receipts. The operations policy requires review for a task detail read. The model proxy and LangGraph workflow run in the gateway. The optional client only contacts the API. See [deployment](DEPLOYMENT.md) for key and persistence settings.
 
 ## Known Limitations
 

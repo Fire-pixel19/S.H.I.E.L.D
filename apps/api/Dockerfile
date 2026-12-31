@@ -14,6 +14,8 @@ RUN uv sync --no-dev
 COPY agentshield ./agentshield
 COPY apps ./apps
 COPY policies ./policies
+COPY migrations ./migrations
+COPY alembic.ini ./
 
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && chown -R appuser:appuser /app

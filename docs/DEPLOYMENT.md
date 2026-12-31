@@ -6,7 +6,7 @@
 
 Compose configuration lives at [deployment/docker-compose.yml](../deployment/docker-compose.yml).
 
-### Services (8 Total — M5.3)
+### Services (8 long-running services — M5.3)
 
 | Service | Port (Internal / Host) | Networks | Role |
 |---|---|---|---|
@@ -29,14 +29,32 @@ Compose configuration lives at [deployment/docker-compose.yml](../deployment/doc
 
 Verified by `tests/integration/test_network_isolation.py` (`NET-01`).
 
-### Quick Start
+### Start a fresh development stack
 
-```bash
-cp .env.example .env
-docker compose --env-file .env -f deployment/docker-compose.yml up -d --build
-```
+Keep an existing .env file. For a new environment, copy .env.example once and set unique database passwords. Use URL-encoded credentials in connection strings. Keep the same signing and encryption keys across restarts. Set JWT_SECRET, VAULT_MASTER_KEY (base64 encoding of 32 random bytes), VAULT_DATABASE_URL (vault role on postgres), APPROVAL_PRIVATE_KEY_B64 and its matching APPROVAL_PUBLIC_KEY_B64. The signing key belongs only to the approval service. Leave the model on fake for offline checks.
 
-Run migrations against PostgreSQL on `db_net` (`0001_sprint0_baseline`, `0002_sprint1_registry_identity`, `0003_m51_persistent_stores`), then verify `/health` at `http://127.0.0.1:8000/health`.
+Run from the repository root with Docker Desktop running.
+
+~~~powershell
+rtk proxy docker compose --env-file .env -f deployment/docker-compose.yml build
+rtk proxy docker compose --env-file .env -f deployment/docker-compose.yml up -d --wait postgres
+rtk proxy docker compose --env-file .env -f deployment/docker-compose.yml run --build --rm migrate
+rtk proxy docker compose --env-file .env -f deployment/docker-compose.yml up -d --wait
+~~~
+
+The one-shot migration job runs Alembic through 0004 on db_net. It uses a separate administrator connection. Migration 0004 adds vault.agent_checkpoints for the vault role. With VAULT_DATABASE_URL configured, startup requires a stable master key. Without this URL the gateway uses memory for handles and checkpoints. PostgreSQL role initialization runs only when creating a fresh volume.
+
+### Optional operations client
+
+The default policy remains unchanged. For a controlled read-only run, set AGENTSHIELD_POLICY_FILE=operations.yaml and MODEL_PROVIDER=operations-fixture before starting the API. The fixture recognizes exactly "Search documents and tasks". Its response is a scripted acknowledgement. Verify both execution events and the chain in the dashboard.
+
+An operator must provision a user and an agent through IdentityService and register and review the knowledge:search_documents and tasks:search_tasks definitions through RegistryService. A fresh database has no preconfigured identities or approved tools. Use the resulting user JWT and agent service token at the hidden prompts.
+
+~~~powershell
+rtk proxy docker compose --env-file .env -f deployment/docker-compose.yml run --build --rm agent
+~~~
+
+The client runs on agent_net only and sends a single POST /chat. It does not hold database or model credentials. The gateway runs the graph and calls the MCP services.
 
 ### Database Schemas & Role Matrix (M5.1)
 

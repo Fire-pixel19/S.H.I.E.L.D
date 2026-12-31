@@ -10,7 +10,7 @@ from mcp.server.fastmcp import FastMCP
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.routing import Mount, Route
+from starlette.routing import Route
 
 from mcp_servers.tasks import TasksStore
 
@@ -70,12 +70,13 @@ def create_app() -> Starlette:
     async def health(_request: Request) -> JSONResponse:
         return JSONResponse({"status": "ok", "service": "mcp-tasks"})
 
-    return Starlette(
-        routes=[
-            Route("/health", endpoint=health, methods=["GET"]),
-            Mount("/", app=mcp_server.streamable_http_app()),
-        ]
-    )
+    # Keep FastMCP's lifespan so its HTTP session manager starts with the app.
+    security = mcp_server.settings.transport_security
+    if security is not None:
+        security.allowed_hosts.append("mcp-tasks:8004")
+    app = mcp_server.streamable_http_app()
+    app.routes.insert(0, Route("/health", endpoint=health, methods=["GET"]))
+    return app
 
 
 def main() -> None:

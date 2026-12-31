@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypedDict
 
-from agentshield.adapters.base import ModelMessage
+from langgraph.graph import END, START, StateGraph
+from langsmith import tracing_context
+
+from agentshield.adapters.base import ModelMessage, ProposedToolAction
 from agentshield.audit.trace import ExecutionTraceStore
 from agentshield.controls.plan_lock import check_tool_against_plan
 from agentshield.core.models import ContentDisposition, ToolCall
@@ -23,6 +26,7 @@ from agentshield.provenance.models import (
     derive_envelope,
 )
 from agentshield.provenance.taint import SessionTaintTracker
+from agentshield.vault.detectors import VAULT_HANDLE_RE
 from agentshield.vault.service import TokenVault
 from apps.operations_agent.checkpoints import AgentCheckpoint, CheckpointStore
 
@@ -36,8 +40,15 @@ class AgentRunResult:
     trace_count: int
 
 
+class _RunState(TypedDict):
+    """Only control state crosses graph boundaries. Payloads stay request-local."""
+
+    step: int
+    has_proposals: bool
+
+
 class OperationsReferenceAgent:
-    """Framework-neutral protected agent loop (no direct provider or MCP credentials)."""
+    """LangGraph operations workflow (no direct provider or MCP credentials)."""
 
     def __init__(
         self,
@@ -60,6 +71,8 @@ class OperationsReferenceAgent:
         self._vault = vault
         self._checkpoints = checkpoints or CheckpointStore()
         self._traces = traces or ExecutionTraceStore()
+        if max_steps < 1:
+            raise ValueError("max_steps must be positive")
         self._max_steps = max_steps
 
     async def run(
@@ -85,15 +98,28 @@ class OperationsReferenceAgent:
             metadata={"intent_hash": accepted.intent_hash},
         )
 
-        envelopes: list[DataEnvelope] = [accepted.envelope]
-        handles: list[str] = []
+        previous = self._checkpoints.restore(auth.session_id)
+        if previous:
+            for saved in previous.envelopes:
+                self._taint.observe(saved)
+        safe_input, handles = self._vault.tokenize_text(
+            accepted.envelope.content, session_id=auth.session_id, correlation_id=correlation_id
+        )
+        envelope = accepted.envelope.model_copy(
+            update={"content": safe_input, "sensitivity": self._taint.get_taint(auth.session_id)}
+        )
+        envelopes: list[DataEnvelope] = [envelope]
+        if previous:
+            handles.extend(previous.vault_handles)
         tool_results: list[InterceptionResult] = []
-        messages: list[ModelMessage] = [
-            ModelMessage(role="user", content=accepted.envelope.content)
-        ]
+        messages: list[ModelMessage] = [ModelMessage(role="user", content=safe_input)]
         final_text = ""
 
-        for step in range(1, self._max_steps + 1):
+        proposals: list[ProposedToolAction] = []
+
+        async def propose(state: _RunState) -> _RunState:
+            nonlocal final_text
+            step = state["step"] + 1
             model_resp = await self._model.generate(
                 messages,
                 session_id=auth.session_id,
@@ -107,11 +133,13 @@ class OperationsReferenceAgent:
                 metadata={"model_id": model_resp.model_id},
             )
 
-            if not model_resp.proposed_actions:
+            proposals[:] = model_resp.proposed_actions
+            if not proposals:
                 final_text = model_resp.content
-                break
+            return {"step": step, "has_proposals": bool(proposals)}
 
-            for action in model_resp.proposed_actions:
+        async def enforce(state: _RunState) -> _RunState:
+            for action in proposals:
                 qualified_id = f"{action.server_id}:{action.tool_name}"
                 in_plan, _, plan_reason = check_tool_against_plan(
                     accepted.plan_boundary, qualified_id
@@ -153,6 +181,7 @@ class OperationsReferenceAgent:
                         correlation_id=correlation_id,
                     )
                     handles.extend(new_handles)
+                    handles.extend(VAULT_HANDLE_RE.findall(tokenized_text))
                     doc_sens = _infer_sensitivity(result.output)
                     env = DataEnvelope(
                         session_id=auth.session_id,
@@ -169,6 +198,26 @@ class OperationsReferenceAgent:
                 else:
                     msg = result.error.message if result.error else "Tool execution denied"
                     messages.append(ModelMessage(role="tool", content=f"BLOCKED: {msg}"))
+
+            return {"step": state["step"], "has_proposals": False}
+
+        def after_model(state: _RunState) -> str:
+            return "enforce" if state["has_proposals"] else END
+
+        def after_tools(state: _RunState) -> str:
+            return "propose" if state["step"] < self._max_steps else END
+
+        graph = StateGraph(_RunState)
+        graph.add_node("propose", propose)
+        graph.add_node("enforce", enforce)
+        graph.add_edge(START, "propose")
+        graph.add_conditional_edges("propose", after_model, ["enforce", END])
+        graph.add_conditional_edges("enforce", after_tools, ["propose", END])
+        with tracing_context(enabled=False):
+            await graph.compile().ainvoke(
+                {"step": 0, "has_proposals": False},
+                config={"recursion_limit": self._max_steps * 2 + 2},
+            )
 
         derived = derive_envelope(
             envelopes,
@@ -197,7 +246,7 @@ class OperationsReferenceAgent:
             session_id=auth.session_id,
             step_count=len(tool_results),
             envelopes=tuple(envelopes),
-            vault_handles=tuple(handles),
+            vault_handles=tuple(dict.fromkeys(handles)),
             notes={"output_disposition": ContentDisposition(output_decision.disposition).value},
         )
         self._checkpoints.save(checkpoint)
@@ -213,6 +262,17 @@ class OperationsReferenceAgent:
 
 def _infer_sensitivity(output: Any) -> SensitivityLevel:
     if isinstance(output, dict):
+        if isinstance(output.get("structuredContent"), dict):
+            return max(
+                (_infer_sensitivity(output["structuredContent"]), _classification(output)),
+                key=lambda level: list(SensitivityLevel).index(level),
+            )
+        return _classification(output)
+    return SensitivityLevel.INTERNAL
+
+
+def _classification(output: dict[str, Any]) -> SensitivityLevel:
+    if output:
         cls_val = str(output.get("classification", "")).strip().lower()
         for level in SensitivityLevel:
             if level.value == cls_val:

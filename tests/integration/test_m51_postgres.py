@@ -259,3 +259,38 @@ def test_m51_postgres_roles_concurrency_and_restart_recovery() -> None:
     )
     ok, err = audit_store.verify_session_chain(session_id)
     assert ok is True and err is None
+
+
+def test_checkpoint_restores_labels_after_restart() -> None:
+    from agentshield.provenance.models import DataEnvelope, SensitivityLevel
+    from agentshield.vault import generate_master_key
+    from apps.operations_agent.checkpoints import AgentCheckpoint, PostgresCheckpointStore
+
+    engine = create_engine(_require_url("VAULT_DATABASE_URL"))
+    key = generate_master_key()
+    sid = uuid4().hex
+    item = DataEnvelope(
+        session_id=sid,
+        origin="knowledge:read_document",
+        content="synthetic confidential content",
+        sensitivity=SensitivityLevel.CONFIDENTIAL,
+    )
+    checkpoint = AgentCheckpoint(
+        session_id=sid, envelopes=(item,), vault_handles=("fixture_handle",)
+    )
+    store = PostgresCheckpointStore(engine, key)
+    store.save(checkpoint)
+    store.save(checkpoint)
+    engine.dispose()
+    fresh = PostgresCheckpointStore(engine, key)
+    assert fresh.restore(sid) == checkpoint
+    assert fresh.restore(uuid4().hex) is None
+    with engine.connect() as conn:
+        stored = conn.execute(
+            text("SELECT ciphertext FROM vault.agent_checkpoints WHERE session_id=:s"), {"s": sid}
+        ).scalar_one()
+        assert item.content not in stored and "fixture_handle" not in stored
+    _assert_denied(
+        create_engine(_require_url("GATEWAY_DATABASE_URL")),
+        "SELECT * FROM vault.agent_checkpoints LIMIT 1",
+    )

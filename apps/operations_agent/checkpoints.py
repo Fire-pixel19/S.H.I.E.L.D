@@ -6,8 +6,11 @@ import json
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
 from agentshield.provenance.models import DataEnvelope
+from agentshield.vault.crypto import EncryptedSecret, decrypt_secret, encrypt_secret
 
 
 class AgentCheckpoint(BaseModel):
@@ -40,3 +43,45 @@ class CheckpointStore:
         # Round-trip through JSON to verify no in-memory object aliasing hides label loss.
         parsed = json.loads(raw)
         return AgentCheckpoint.model_validate(parsed)
+
+
+class PostgresCheckpointStore(CheckpointStore):
+    """Store the latest encrypted snapshot per session using only the vault role."""
+
+    def __init__(self, engine: Engine, master_key: bytes) -> None:
+        self._engine = engine
+        self._key = master_key
+
+    def save(self, checkpoint: AgentCheckpoint) -> str:
+        raw = checkpoint.model_dump_json()
+        sid = checkpoint.session_id
+        blob = encrypt_secret(self._key, raw, aad=f"agent-checkpoint:v1:{sid}")
+        with self._engine.begin() as conn:
+            conn.execute(
+                text("""
+                INSERT INTO vault.agent_checkpoints(session_id, nonce, ciphertext)
+                VALUES (:sid, :nonce, :ciphertext)
+                ON CONFLICT (session_id) DO UPDATE
+                SET nonce=excluded.nonce, ciphertext=excluded.ciphertext
+            """),
+                {"sid": sid, "nonce": blob.nonce_b64, "ciphertext": blob.ciphertext_b64},
+            )
+        return raw
+
+    def restore(self, session_id: str) -> AgentCheckpoint | None:
+        with self._engine.connect() as conn:
+            row = conn.execute(
+                text("""
+                SELECT nonce, ciphertext FROM vault.agent_checkpoints WHERE session_id=:sid
+            """),
+                {"sid": session_id},
+            ).one_or_none()
+        if row is None:
+            return None
+        blob = EncryptedSecret(row.nonce, row.ciphertext, f"agent-checkpoint:v1:{session_id}")
+        saved = AgentCheckpoint.model_validate_json(decrypt_secret(self._key, blob))
+        if saved.session_id != session_id or any(
+            e.session_id != session_id for e in saved.envelopes
+        ):
+            raise ValueError("Checkpoint session mismatch")
+        return saved

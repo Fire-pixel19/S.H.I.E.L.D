@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Approvals — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Human Approvals</h1>
+    <p class="page-subtitle">Integrated with the independent Approval Service (<code>{{ approval_service_url }}</code>). Ed25519 private signing keys never enter the API gateway process (ADR-008).</p>
+  </div>
+</div>
+
+{% if not current_user %}
+  <div class="alert alert-info">
+    Read-only view. <a href="/dashboard/login">Sign in</a> as an authorized operator or admin to approve or reject requests.
+  </div>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Approval Queue &amp; History</h2>
+    <span class="panel-meta">Auto-refreshes every 5s · Separation of duties enforced by Approval Service</span>
+  </div>
+  <div
+    id="approvals-queue-wrap"
+    hx-get="/dashboard/partials/approvals"
+    hx-trigger="every 5s"
+    hx-swap="innerHTML"
+  >
+    {% include "partials/approvals_queue.html" %}
+  </div>
+</section>
+{% endblock %}

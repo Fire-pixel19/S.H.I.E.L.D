@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge, auth_badge, disp_badge %}
+{% block title %}Overview — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Security Overview</h1>
+    <p class="page-subtitle">Runtime enforcement telemetry from AgentShield gateway, MCP registry, audit chain, and Approval Service. Policy <code>{{ policy_version }}</code>.</p>
+  </div>
+  <div class="page-actions">
+    <form method="get" action="/dashboard" class="flex-row">
+      <label class="sr-only" for="window-hours">Time window</label>
+      <select id="window-hours" name="window_hours" onchange="this.form.submit()">
+        <option value="1" {% if window_hours == 1 %}selected{% endif %}>Last 1 hour</option>
+        <option value="24" {% if window_hours == 24 %}selected{% endif %}>Last 24 hours</option>
+        <option value="168" {% if window_hours == 168 %}selected{% endif %}>Last 7 days</option>
+        <option value="720" {% if window_hours == 720 %}selected{% endif %}>Last 30 days</option>
+      </select>
+    </form>
+    <a class="btn btn-primary" href="/dashboard/monitoring">Live Monitoring</a>
+  </div>
+</div>
+
+{% if approval_error %}
+  <div class="alert alert-warn">Approval Service status: {{ approval_error }}</div>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">System Health (Application-Level Probes)</h2>
+    <span class="panel-meta">Auto-refreshes every 15s</span>
+  </div>
+  <div id="service-health-panel" hx-get="/dashboard/partials/health" hx-trigger="every 15s" hx-swap="innerHTML">
+    {% include "partials/service_health.html" %}
+  </div>
+</section>
+
+<section class="grid-metrics">
+  <a class="metric-card" href="/dashboard/sessions">
+    <div class="metric-label">Active Sessions</div>
+    <div class="metric-value">{{ kpis.active_sessions }}</div>
+    <div class="metric-foot">Agent identity sessions</div>
+  </a>
+  <a class="metric-card" href="/dashboard/audit">
+    <div class="metric-label">Total Requests</div>
+    <div class="metric-value">{{ kpis.total_requests }}</div>
+    <div class="metric-foot">Decisions + audit events</div>
+  </a>
+  <a class="metric-card" href="/dashboard/monitoring">
+    <div class="metric-label">Total Tool Calls</div>
+    <div class="metric-value">{{ kpis.total_tool_calls }}</div>
+    <div class="metric-foot">Evaluated tool calls</div>
+  </a>
+  <a class="metric-card" href="/dashboard/monitoring?authorization=ALLOW">
+    <div class="metric-label">Allowed Requests</div>
+    <div class="metric-value" style="color:var(--blue);">{{ kpis.allowed_requests }}</div>
+    <div class="metric-foot">Policy authorized</div>
+  </a>
+  <a class="metric-card" href="/dashboard/monitoring?authorization=BLOCK">
+    <div class="metric-label">Blocked Requests</div>
+    <div class="metric-value" style="color:var(--red);">{{ kpis.blocked_requests }}</div>
+    <div class="metric-foot">Denied by enforcement</div>
+  </a>
+  <a class="metric-card" href="/dashboard/approvals">
+    <div class="metric-label">Pending Approvals</div>
+    <div class="metric-value" style="color:var(--charcoal);">{{ kpis.pending_approvals }}</div>
+    <div class="metric-foot">Awaiting human review</div>
+  </a>
+  <a class="metric-card" href="/dashboard/security-events">
+    <div class="metric-label">Quarantined Content</div>
+    <div class="metric-value" style="color:var(--red);">{{ kpis.quarantined_content }}</div>
+    <div class="metric-foot">Isolated responses</div>
+  </a>
+  <a class="metric-card" href="/dashboard/security-events">
+    <div class="metric-label">Security Events</div>
+    <div class="metric-value">{{ kpis.security_events }}</div>
+    <div class="metric-foot">Blocks + quarantines</div>
+  </a>
+</section>
+
+<section class="grid-charts-3">
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-header">
+      <h2 class="panel-title">Request Volume</h2>
+      <span class="panel-meta">Last {{ window_hours }}h</span>
+    </div>
+    <div class="chart-box">
+      <canvas data-chart='{{ charts.volume | tojson }}'></canvas>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-header">
+      <h2 class="panel-title">Authorization Distribution</h2>
+      <span class="panel-meta">Decision outcome</span>
+    </div>
+    <div class="chart-box">
+      <canvas data-chart='{{ charts.authorization | tojson }}'></canvas>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-header">
+      <h2 class="panel-title">Content Disposition</h2>
+      <span class="panel-meta">Separate from authorization</span>
+    </div>
+    <div class="chart-box">
+      <canvas data-chart='{{ charts.disposition | tojson }}'></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="grid-charts-2">
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-header">
+      <h2 class="panel-title">Security Event Categories</h2>
+      <span class="panel-meta">Deterministic rule classification</span>
+    </div>
+    <div class="chart-box chart-box-tall">
+      <canvas data-chart='{{ charts.categories | tojson }}'></canvas>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-header">
+      <h2 class="panel-title">Registry &amp; Policy Snapshot</h2>
+      <a href="/dashboard/registry">Manage Registry</a>
+    </div>
+    <div class="kv-grid mb-12">
+      <div class="kv-item"><div class="kv-key">MCP Servers</div><div class="kv-val mono">{{ server_count }}</div></div>
+      <div class="kv-item"><div class="kv-key">Registered Tools</div><div class="kv-val mono">{{ tool_count }}</div></div>
+      <div class="kv-item"><div class="kv-key">Quarantined Tools</div><div class="kv-val mono">{{ quarantined_tools }}</div></div>
+      <div class="kv-item"><div class="kv-key">Policy Version</div><div class="kv-val mono">{{ policy_version }}</div></div>
+    </div>
+    <div class="latency-strip">
+      {% for svc in services if svc.latency_ms is not none %}
+        <div class="latency-tile">
+          <div class="lbl">{{ svc.name }}</div>
+          <div class="val">{{ svc.latency_ms }} ms</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Recent Security Decisions</h2>
+    <span class="panel-meta">Auto-refreshes every 10s · Authorization &amp; Disposition shown separately</span>
+  </div>
+  <div id="decisions-panel" hx-get="/dashboard/partials/decisions" hx-trigger="every 10s" hx-swap="innerHTML">
+    {% include "partials/decisions_table.html" %}
+  </div>
+</section>
+{% endblock %}

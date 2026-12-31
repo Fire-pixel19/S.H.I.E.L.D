@@ -1,0 +1,27 @@
+{% from "components/status_badge.html" import auth_badge, disp_badge, status_badge %}
+{% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+{% elif result %}
+  <div class="panel" style="background:var(--surface-secondary);margin-bottom:0;">
+    <div class="panel-header">
+      <h3 class="panel-title">Deterministic Evaluator Result (dry-run)</h3>
+      <div class="flex-row">
+        {{ auth_badge(result.decision.authorization.value) }}
+        {{ disp_badge(result.decision.disposition.value) }}
+        {{ status_badge('OK' if result.decision.effective_permitted else 'BLOCKED') }}
+      </div>
+    </div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-key">Policy Version</div><div class="kv-val mono">{{ result.decision.policy_version }}</div></div>
+      <div class="kv-item"><div class="kv-key">Matched Rules</div><div class="kv-val mono">{{ ', '.join(result.decision.rule_ids) }}</div></div>
+      <div class="kv-item"><div class="kv-key">Effective Permitted</div><div class="kv-val mono">{{ result.decision.effective_permitted }}</div></div>
+      <div class="kv-item"><div class="kv-key">Transforms</div><div class="kv-val mono">{{ ', '.join(result.transforms) or 'None' }}</div></div>
+    </div>
+    <div class="mt-12">
+      <div class="kv-key">Reasons</div>
+      <ul>
+        {% for reason in result.decision.reasons %}<li class="mono">{{ reason }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import auth_badge, disp_badge %}
+{% block title %}Policies — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Policy Management</h1>
+    <p class="page-subtitle">Deterministic YAML security policies under default-deny, deny-overrides semantics (ADR-005). No LLM ever makes authorization decisions.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="kv-grid">
+    <div class="kv-item"><div class="kv-key">Policy Version</div><div class="kv-val mono">{{ policy_version }}</div></div>
+    <div class="kv-item"><div class="kv-key">Content Hash (SHA-256)</div><div class="kv-val mono">{{ policy_hash[:32] }}...</div></div>
+    <div class="kv-item"><div class="kv-key">Rule Count</div><div class="kv-val mono">{{ rules|length }}</div></div>
+    <div class="kv-item"><div class="kv-key">Defaults</div><div class="kv-val">{{ auth_badge(default_auth) }} {{ disp_badge(default_disp) }}</div></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Policy Simulator (Invokes Real PolicyEvaluator)</h2>
+    <span class="panel-meta">Dry-run only · no tool is executed</span>
+  </div>
+  <form
+    hx-post="/dashboard/policies/test"
+    hx-target="#policy-test-result"
+    hx-swap="innerHTML"
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div class="field">
+        <label for="pt-role">User Role</label>
+        <select id="pt-role" name="user_role">
+          <option value="analyst">analyst</option>
+          <option value="admin">admin</option>
+          <option value="viewer">viewer</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pt-agent">Agent ID</label>
+        <input id="pt-agent" type="text" name="agent_id" value="agent-ops">
+      </div>
+      <div class="field">
+        <label for="pt-server">MCP Server</label>
+        <input id="pt-server" type="text" name="server_id" value="knowledge">
+      </div>
+      <div class="field">
+        <label for="pt-tool">Tool Name</label>
+        <input id="pt-tool" type="text" name="tool_name" value="read_document">
+      </div>
+      <div class="field">
+        <label for="pt-dest">Destination</label>
+        <input id="pt-dest" type="text" name="destination" placeholder="external / internal">
+      </div>
+      <div class="field">
+        <label for="pt-sens">Data Sensitivity</label>
+        <select id="pt-sens" name="sensitivity">
+          <option value="public">public</option>
+          <option value="internal">internal</option>
+          <option value="confidential">confidential</option>
+          <option value="secret">secret</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit">Evaluate Policy</button>
+  </form>
+  <div id="policy-test-result" class="mt-12"></div>
+</section>
+
+<section class="panel" data-tab-group="policy-view">
+  <div class="tabs">
+    <button class="tab-link active" type="button" data-tab-target="tab-rules-table">Loaded Rules ({{ rules|length }})</button>
+    <button class="tab-link" type="button" data-tab-target="tab-rules-yaml">YAML Source (Read-Only)</button>
+  </div>
+  <div id="tab-rules-table" class="tab-pane active">
+    {% if rules %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Rule ID</th>
+            <th>Tools</th>
+            <th>Roles</th>
+            <th>Authorization</th>
+            <th>Disposition</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rules %}
+          <tr>
+            <td class="mono">{{ r.priority }}</td>
+            <td><code>{{ r.id }}</code></td>
+            <td class="mono">{{ ', '.join(r.match.qualified_tools) or '*' }}</td>
+            <td class="mono">{{ ', '.join(r.match.roles) or '*' }}</td>
+            <td>{{ auth_badge(r.effect.authorization.value) }}</td>
+            <td>{{ disp_badge(r.effect.disposition.value) }}</td>
+            <td>{{ r.effect.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">No rules loaded.</p>
+    {% endif %}
+  </div>
+  <div id="tab-rules-yaml" class="tab-pane">
+    <pre class="code-block">{{ policy_yaml }}</pre>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% from "components/status_badge.html" import auth_badge, disp_badge, status_badge %}
+{% if decisions %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Decision ID</th>
+        <th>Session</th>
+        <th>Agent</th>
+        <th>Server</th>
+        <th>Tool</th>
+        <th>Authorization</th>
+        <th>Disposition</th>
+        <th>Permitted</th>
+        <th>Inspect</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in decisions %}
+      {% set parts = d.qualified_tool_id.split(':', 1) %}
+      <tr>
+        <td class="mono">{{ d.decided_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td><code>{{ d.decision_id[:10] }}</code></td>
+        <td><a class="mono" href="/dashboard/sessions?session_id={{ d.session_id }}">{{ d.session_id[:12] }}</a></td>
+        <td class="mono">{{ d.agent_id }}</td>
+        <td class="mono">{{ parts[0] }}</td>
+        <td><code>{{ parts[1] if parts|length > 1 else d.qualified_tool_id }}</code></td>
+        <td>{{ auth_badge(d.authorization.value) }}</td>
+        <td>{{ disp_badge(d.disposition.value) }}</td>
+        <td>{{ status_badge('OK' if d.effective_permitted else 'BLOCKED') }}</td>
+        <td>
+          <button
+            class="btn btn-sm"
+            type="button"
+            hx-get="/dashboard/partials/inspector?decision_id={{ d.decision_id }}"
+            hx-target="#inspector-panel"
+            hx-swap="innerHTML"
+          >Inspect</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="empty-state">
+    <strong>No executions match the current filter</strong>
+    Try clearing filters or send a request through the authenticated gateway (<code>/mcp/tools/call</code>).
+  </div>
+{% endif %}

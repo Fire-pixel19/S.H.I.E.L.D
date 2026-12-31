@@ -1,0 +1,40 @@
+{% from "components/status_badge.html" import auth_badge, disp_badge %}
+{% if decisions %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Tool</th>
+        <th>Authorization</th>
+        <th>Disposition</th>
+        <th>Rules</th>
+        <th>Session</th>
+        <th>Correlation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in decisions %}
+      <tr class="clickable">
+        <td class="mono">{{ d.decided_at.strftime('%H:%M:%S') }}</td>
+        <td><code>{{ d.qualified_tool_id }}</code></td>
+        <td>{{ auth_badge(d.authorization.value) }}</td>
+        <td>{{ disp_badge(d.disposition.value) }}</td>
+        <td class="mono">{{ ', '.join(d.rule_ids) or '-' }}</td>
+        <td><a class="mono" href="/dashboard/sessions?session_id={{ d.session_id }}">{{ d.session_id[:12] }}</a></td>
+        <td>
+          <a class="mono" href="/dashboard/monitoring?decision_id={{ d.decision_id }}" title="Inspect execution">
+            {{ d.correlation_id[:10] }}
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="empty-state">
+    <strong>No security decisions recorded yet</strong>
+    Decisions appear here automatically when tool calls traverse ExecutionInterceptor.
+  </div>
+{% endif %}

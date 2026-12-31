@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% block title %}Audit &amp; Traces — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Audit &amp; Execution Traces</h1>
+    <p class="page-subtitle">Append-only, SHA-256 hash-chained audit records. Records cannot be modified or deleted through the dashboard.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="/dashboard/audit/export">Export Evidence (JSON)</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Hash-Chain Verification &amp; Trace Viewer</h2>
+    <span class="panel-meta">VALID is shown only after backend SHA-256 verification</span>
+  </div>
+  <form
+    class="filter-bar"
+    hx-get="/dashboard/partials/trace"
+    hx-target="#trace-panel"
+    hx-swap="innerHTML"
+  >
+    <label for="session_id" class="text-muted">Session:</label>
+    <select id="session_id" name="session_id">
+      <option value="">(select session)</option>
+      {% for sid in session_ids %}
+        <option value="{{ sid }}">{{ sid }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Inspect Trace &amp; Verify Chain</button>
+  </form>
+  <div id="trace-panel">
+    {% include "partials/trace_panel.html" %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Append-Only Audit Log</h2>
+    <span class="panel-meta">{{ audit_events|length }} event(s)</span>
+  </div>
+  {% if audit_events %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Seq</th>
+          <th>Event Type</th>
+          <th>Actor</th>
+          <th>Session</th>
+          <th>Event Hash</th>
+          <th>Prev Hash</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in audit_events %}
+        <tr>
+          <td class="mono">{{ ev.occurred_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td class="mono">{{ ev.sequence_number }}</td>
+          <td><code>{{ ev.event_type }}</code></td>
+          <td class="mono">{{ ev.actor_type }}:{{ ev.actor_id }}</td>
+          <td><a class="mono" href="/dashboard/sessions?session_id={{ ev.session_id }}">{{ ev.session_id[:12] }}</a></td>
+          <td class="mono">{{ ev.event_hash[:16] }}...</td>
+          <td class="mono">{{ ev.prev_hash[:16] }}...</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <strong>No audit events recorded yet</strong>
+      All gateway, policy, vault, and drift actions append immutable hash-chained entries here.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

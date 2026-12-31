@@ -1,0 +1,29 @@
+# Opt-in read-only policy for the reference operations agent.
+schema_version: v1
+policy_version: "1.0.0-operations"
+description: Read-only analyst access to controlled knowledge and task services
+default_authorization: BLOCK
+default_disposition: REJECT
+conflict_resolution: deny_overrides
+rules:
+  - id: OPS-READ
+    description: Permit only the listed read operations
+    match:
+      roles: [analyst]
+      qualified_tools:
+        - "knowledge:search_documents"
+        - "knowledge:read_document"
+        - "tasks:search_tasks"
+    effect:
+      authorization: ALLOW
+      disposition: ACCEPT
+      reason: Approved analyst read
+  - id: OPS-REVIEW-DETAIL
+    description: Require reviewer authorization for an individual task
+    match:
+      roles: [analyst]
+      qualified_tools: ["tasks:get_task"]
+    effect:
+      authorization: REQUIRE_APPROVAL
+      disposition: ACCEPT
+      reason: Task details require signed approval

@@ -202,6 +202,10 @@ def create_api_router(container: GatewayContainer) -> APIRouter:
             agent_id=agent_id,
             session_id=body.session_id,
         )
+        if not container.identity.session_is_active(
+            session_id=auth_ctx.session_id, user_id=user.user_id, agent_id=agent_id
+        ):
+            raise HTTPException(status_code=403, detail="Active session required")
         tool_call = ToolCall(
             server_id=body.server_id,
             tool_name=body.tool_name,
@@ -225,7 +229,23 @@ def create_api_router(container: GatewayContainer) -> APIRouter:
             tool_rec = container.registry.get_tool(tool_call.qualified_tool_id)
             if tool_rec is None:
                 raise HTTPException(status_code=404, detail="Tool not registered")
-            from agentshield.core.hashing import sha256_canonical
+            from agentshield.gateway.validation import (
+                ArgumentValidationError,
+                validate_tool_arguments,
+            )
+
+            try:
+                checked = validate_tool_arguments(body.arguments, tool_rec.input_schema)
+            except ArgumentValidationError as exc:
+                raise HTTPException(status_code=422, detail="Invalid tool arguments") from exc
+            if (
+                body.tool_fingerprint is not None
+                and body.tool_fingerprint != tool_rec.current_fingerprint
+            ):
+                raise HTTPException(status_code=409, detail="Tool definition changed")
+            tool_call = tool_call.model_copy(
+                update={"tool_fingerprint": tool_rec.current_fingerprint}
+            )
 
             try:
                 container.approval_verifier.verify_and_consume(
@@ -235,11 +255,19 @@ def create_api_router(container: GatewayContainer) -> APIRouter:
                     requester_user_id=user.user_id,
                     qualified_tool_id=tool_call.qualified_tool_id,
                     tool_fingerprint=tool_rec.current_fingerprint,
-                    argument_hash=sha256_canonical(body.arguments),
+                    argument_hash=checked.argument_hash,
                     policy_version=container.policy.policy_version,
                 )
             except ApprovalError as exc:
-                raise HTTPException(status_code=403, detail=str(exc)) from exc
+                container.audit.append_event(
+                    session_id=body.session_id,
+                    correlation_id=correlation_id,
+                    event_type="approval_rejected",
+                    actor_type="gateway",
+                    actor_id=agent_id,
+                    payload={"qualified_tool_id": tool_call.qualified_tool_id},
+                )
+                raise HTTPException(status_code=403, detail="Approval rejected") from exc
             receipt_id = body.approval_receipt.receipt_id
 
         result = await container.interceptor.execute(
@@ -387,6 +415,10 @@ def create_api_router(container: GatewayContainer) -> APIRouter:
             agent_id=agent_id,
             session_id=session_id,
         )
+        if not container.identity.session_is_active(
+            session_id=auth_ctx.session_id, user_id=user.user_id, agent_id=agent_id
+        ):
+            raise HTTPException(status_code=403, detail="Active session required")
         result = await container.agent.run(
             auth_ctx,
             body.message,

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge, auth_badge, disp_badge %}
+{% block title %}Agent Sessions — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Agent Sessions</h1>
+    <p class="page-subtitle">Active and historical identity sessions bound to authenticated agents and users.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Sessions</h2>
+    <span class="panel-meta">{{ sessions|length }} session(s)</span>
+  </div>
+  {% if sessions %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Session ID</th>
+          <th>Agent</th>
+          <th>User ID</th>
+          <th>Created At</th>
+          <th>Expires At</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td><code>{{ s.session_id }}</code></td>
+          <td class="mono">{{ s.agent_id }}</td>
+          <td class="mono">{{ s.user_id[:12] }}</td>
+          <td class="mono">{{ s.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td class="mono">{{ s.expires_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td>{{ status_badge(s.status) }}</td>
+          <td><a class="btn btn-sm" href="/dashboard/sessions?session_id={{ s.session_id }}">Inspect</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <strong>No agent sessions found</strong>
+      Sessions are created when clients authenticate via <code>POST /auth/sessions</code> or <code>POST /chat</code>.
+    </div>
+  {% endif %}
+</section>
+
+{% if selected_session_id %}
+<section class="panel" data-tab-group="session-detail">
+  <div class="panel-header">
+    <h2 class="panel-title">Session Detail — <code>{{ selected_session_id }}</code></h2>
+    {% if chain_ok is not none %}
+      {{ status_badge('VALID' if chain_ok else 'INVALID') }}
+    {% endif %}
+  </div>
+  <div class="tabs">
+    <button class="tab-link active" type="button" data-tab-target="tab-sess-decisions">Execution History ({{ session_decisions|length }})</button>
+    <button class="tab-link" type="button" data-tab-target="tab-sess-traces">Traces ({{ session_traces|length }})</button>
+    <button class="tab-link" type="button" data-tab-target="tab-sess-audit">Audit Events ({{ session_audit|length }})</button>
+  </div>
+
+  <div id="tab-sess-decisions" class="tab-pane active">
+    {% if session_decisions %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Tool</th><th>Authorization</th><th>Disposition</th><th>Rules</th></tr></thead>
+        <tbody>
+          {% for d in session_decisions %}
+          <tr>
+            <td class="mono">{{ d.decided_at.strftime('%H:%M:%S') }}</td>
+            <td><code>{{ d.qualified_tool_id }}</code></td>
+            <td>{{ auth_badge(d.authorization.value) }}</td>
+            <td>{{ disp_badge(d.disposition.value) }}</td>
+            <td class="mono">{{ ', '.join(d.rule_ids) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">No tool decisions recorded for this session.</p>
+    {% endif %}
+  </div>
+
+  <div id="tab-sess-traces" class="tab-pane">
+    {% if session_traces %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Seq</th><th>Stage</th><th>Summary</th><th>Time</th></tr></thead>
+        <tbody>
+          {% for ev in session_traces %}
+          <tr>
+            <td class="mono">{{ ev.sequence }}</td>
+            <td><code>{{ ev.stage }}</code></td>
+            <td>{{ ev.summary }}</td>
+            <td class="mono">{{ ev.occurred_at.strftime('%H:%M:%S') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">No execution traces recorded for this session.</p>
+    {% endif %}
+  </div>
+
+  <div id="tab-sess-audit" class="tab-pane">
+    {% if chain_error %}<div class="alert alert-error">{{ chain_error }}</div>{% endif %}
+    {% if session_audit %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Seq</th><th>Event Type</th><th>Actor</th><th>Hash</th></tr></thead>
+        <tbody>
+          {% for ev in session_audit %}
+          <tr>
+            <td class="mono">{{ ev.sequence_number }}</td>
+            <td><code>{{ ev.event_type }}</code></td>
+            <td class="mono">{{ ev.actor_type }}:{{ ev.actor_id }}</td>
+            <td class="mono">{{ ev.event_hash[:24] }}...</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">No audit events recorded for this session.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

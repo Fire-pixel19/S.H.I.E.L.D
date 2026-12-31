@@ -252,3 +252,102 @@ class IdentityService:
                 )
             )
         return sid
+
+    def session_is_active(self, *, session_id: str, user_id: str, agent_id: str) -> bool:
+        """Check session ownership and expiry at the API boundary."""
+        sessions = agent_sessions_table
+        with self._connect() as conn:
+            return (
+                conn.execute(
+                    select(sessions.c.session_id).where(
+                        sessions.c.session_id == session_id,
+                        sessions.c.agent_id == agent_id,
+                        sessions.c.user_id == user_id,
+                        sessions.c.status == "active",
+                        sessions.c.expires_at > datetime.now(tz=UTC),
+                    )
+                ).first()
+                is not None
+            )
+
+    def list_users(self) -> list[UserPrincipal]:
+        """List local users without exposing password hashes."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                select(
+                    users_table.c.user_id,
+                    users_table.c.username,
+                    users_table.c.role,
+                    users_table.c.active,
+                ).order_by(users_table.c.username.asc())
+            ).mappings()
+            return [
+                UserPrincipal(
+                    user_id=str(row["user_id"]),
+                    username=str(row["username"]),
+                    role=Role(str(row["role"])),
+                    active=bool(row["active"]),
+                )
+                for row in rows
+            ]
+
+    def list_agents(self) -> list[AgentPrincipal]:
+        """List registered agents without exposing token hashes."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                select(
+                    agents_table.c.agent_id,
+                    agents_table.c.display_name,
+                    agents_table.c.status,
+                ).order_by(agents_table.c.agent_id.asc())
+            ).mappings()
+            return [
+                AgentPrincipal(
+                    agent_id=str(row["agent_id"]),
+                    display_name=str(row["display_name"]),
+                    status=cast(Literal["active", "disabled"], row["status"]),
+                )
+                for row in rows
+            ]
+
+    def list_sessions(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        """Return recent agent session records ordered newest first."""
+        stmt = (
+            select(
+                agent_sessions_table.c.session_id,
+                agent_sessions_table.c.agent_id,
+                agent_sessions_table.c.user_id,
+                agent_sessions_table.c.status,
+                agent_sessions_table.c.created_at,
+                agent_sessions_table.c.expires_at,
+            )
+            .order_by(agent_sessions_table.c.created_at.desc())
+            .limit(max(1, min(limit, 500)))
+        )
+        with self._connect() as conn:
+            rows = conn.execute(stmt).mappings()
+            out: list[dict[str, Any]] = []
+            for row in rows:
+                created = row["created_at"]
+                expires = row["expires_at"]
+                created_utc = (
+                    created.replace(tzinfo=UTC)
+                    if created.tzinfo is None
+                    else created.astimezone(UTC)
+                )
+                expires_utc = (
+                    expires.replace(tzinfo=UTC)
+                    if expires.tzinfo is None
+                    else expires.astimezone(UTC)
+                )
+                out.append(
+                    {
+                        "session_id": str(row["session_id"]),
+                        "agent_id": str(row["agent_id"]),
+                        "user_id": str(row["user_id"]),
+                        "status": str(row["status"]),
+                        "created_at": created_utc,
+                        "expires_at": expires_utc,
+                    }
+                )
+            return out

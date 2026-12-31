@@ -1,0 +1,10 @@
+{% if hits %}
+  {% for hit in hits %}
+    <a class="search-hit" href="{{ hit.href }}">
+      <span>{{ hit.label }}</span>
+      <span class="badge badge-blue">{{ hit.kind }}</span>
+    </a>
+  {% endfor %}
+{% elif query %}
+  <div class="search-hit text-muted">No matches for "{{ query }}"</div>
+{% endif %}

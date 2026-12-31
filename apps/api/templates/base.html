@@ -1,0 +1,120 @@
+{% from "components/status_badge.html" import status_badge %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}AgentShield SOC Console{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="/static/js/charts.js" defer></script>
+  <script src="/static/js/dashboard.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-brand">
+      <a class="brand-link" href="/dashboard">
+        <span class="brand-shield" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">AgentShield</span>
+      </a>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item {% if active_nav == 'overview' %}active{% endif %}" href="/dashboard">
+        <i data-lucide="layout-dashboard"></i><span class="nav-label">Overview</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'monitoring' %}active{% endif %}" href="/dashboard/monitoring">
+        <i data-lucide="activity"></i><span class="nav-label">Live Monitoring</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'security_events' %}active{% endif %}" href="/dashboard/security-events">
+        <i data-lucide="shield-alert"></i><span class="nav-label">Security Events</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'approvals' %}active{% endif %}" href="/dashboard/approvals">
+        <i data-lucide="check-square"></i><span class="nav-label">Approvals</span>
+        {% if pending_approval_count and pending_approval_count > 0 %}
+          <span class="nav-badge">{{ pending_approval_count }}</span>
+        {% endif %}
+      </a>
+      <a class="nav-item {% if active_nav == 'sessions' %}active{% endif %}" href="/dashboard/sessions">
+        <i data-lucide="users"></i><span class="nav-label">Agent Sessions</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'registry' %}active{% endif %}" href="/dashboard/registry">
+        <i data-lucide="server"></i><span class="nav-label">MCP Registry</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'audit' %}active{% endif %}" href="/dashboard/audit">
+        <i data-lucide="file-check-2"></i><span class="nav-label">Audit &amp; Traces</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'policies' %}active{% endif %}" href="/dashboard/policies">
+        <i data-lucide="scroll-text"></i><span class="nav-label">Policies</span>
+      </a>
+      <a class="nav-item {% if active_nav == 'settings' %}active{% endif %}" href="/dashboard/settings">
+        <i data-lucide="settings"></i><span class="nav-label">Settings</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="sidebar-footer-text mono">v{{ version }}</span>
+      <a class="sidebar-footer-text" href="/docs">OpenAPI</a>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="sidebar-toggle" class="icon-btn" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+        {{ status_badge('DB CONNECTED' if db_connected else 'STANDALONE') }}
+        {% if pending_approval_count and pending_approval_count > 0 %}
+          <a href="/dashboard/approvals" class="badge badge-amber">{{ pending_approval_count }} PENDING</a>
+        {% endif %}
+      </div>
+
+      <div class="topbar-right">
+        <form class="search-form" role="search" onsubmit="return false;">
+          <label class="sr-only" for="global-search">Global search</label>
+          <input
+            id="global-search"
+            class="search-input"
+            type="text"
+            name="q"
+            placeholder="Search session, tool, decision..."
+            hx-get="/dashboard/partials/search"
+            hx-trigger="keyup changed delay:250ms, search"
+            hx-target="#search-results"
+            hx-swap="innerHTML"
+            autocomplete="off"
+          >
+          <div id="search-results" class="search-dropdown"></div>
+        </form>
+
+        {% if current_user %}
+          <div class="user-chip">
+            <span>{{ current_user.username }}</span>
+            <span class="user-role">{{ current_user.role.value }}</span>
+          </div>
+          <form method="post" action="/dashboard/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-sm" type="submit">Logout</button>
+          </form>
+        {% else %}
+          <a class="btn btn-sm btn-primary" href="/dashboard/login">Sign In</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

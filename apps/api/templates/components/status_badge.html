@@ -1,0 +1,40 @@
+{% macro auth_badge(value) -%}
+  {%- set v = (value or 'UNKNOWN')|upper -%}
+  {%- if v == 'ALLOW' -%}<span class="badge badge-green">ALLOW</span>
+  {%- elif v == 'BLOCK' -%}<span class="badge badge-red">BLOCK</span>
+  {%- elif v == 'REQUIRE_APPROVAL' -%}<span class="badge badge-amber">REQUIRE_APPROVAL</span>
+  {%- else -%}<span class="badge badge-gray">{{ value }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro disp_badge(value) -%}
+  {%- set v = (value or 'UNKNOWN')|upper -%}
+  {%- if v == 'ACCEPT' -%}<span class="badge badge-green">ACCEPT</span>
+  {%- elif v == 'RESTRICT' -%}<span class="badge badge-amber">RESTRICT</span>
+  {%- elif v == 'QUARANTINE' -%}<span class="badge badge-orange">QUARANTINE</span>
+  {%- elif v == 'REJECT' -%}<span class="badge badge-red">REJECT</span>
+  {%- else -%}<span class="badge badge-gray">{{ value }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro status_badge(value) -%}
+  {%- set v = (value or 'UNKNOWN')|upper -%}
+  {%- if v in ['ACTIVE', 'OPERATIONAL', 'OK', 'VALID', 'APPROVED', 'CONNECTED', 'COMPLETED', 'DB CONNECTED'] -%}
+    <span class="badge badge-green">{{ v }}</span>
+  {%- elif v in ['DEGRADED', 'PENDING', 'QUARANTINED', 'INVESTIGATING', 'WARNING', 'STANDALONE'] -%}
+    <span class="badge badge-amber">{{ v }}</span>
+  {%- elif v in ['UNAVAILABLE', 'ERROR', 'DISABLED', 'REJECTED', 'FAILED', 'INVALID', 'TAMPERED', 'EXPIRED', 'VERIFICATION_FAILED', 'DISCONNECTED'] -%}
+    <span class="badge badge-red">{{ v }}</span>
+  {%- else -%}
+    <span class="badge badge-gray">{{ v }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro risk_badge(value) -%}
+  {%- set v = (value or 'UNKNOWN')|upper -%}
+  {%- if v in ['CRITICAL', 'HIGH'] -%}<span class="badge badge-red">{{ v }}</span>
+  {%- elif v == 'MEDIUM' -%}<span class="badge badge-amber">{{ v }}</span>
+  {%- elif v == 'LOW' -%}<span class="badge badge-cyan">{{ v }}</span>
+  {%- else -%}<span class="badge badge-gray">{{ v }}</span>
+  {%- endif -%}
+{%- endmacro %}

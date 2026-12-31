@@ -1,0 +1,89 @@
+{% from "components/status_badge.html" import auth_badge, disp_badge, status_badge %}
+{% if decision %}
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Execution Inspector — <code>{{ decision.decision_id[:16] }}</code></h2>
+    <div class="flex-row">
+      {{ auth_badge(decision.authorization.value) }}
+      {{ disp_badge(decision.disposition.value) }}
+    </div>
+  </div>
+
+  <div class="kv-grid mb-12">
+    <div class="kv-item"><div class="kv-key">Decision ID</div><div class="kv-val mono">{{ decision.decision_id }}</div></div>
+    <div class="kv-item"><div class="kv-key">Correlation ID</div><div class="kv-val mono">{{ decision.correlation_id }}</div></div>
+    <div class="kv-item"><div class="kv-key">Session ID</div><div class="kv-val mono"><a href="/dashboard/sessions?session_id={{ decision.session_id }}">{{ decision.session_id }}</a></div></div>
+    <div class="kv-item"><div class="kv-key">Agent Identity</div><div class="kv-val mono">{{ decision.agent_id }}</div></div>
+    <div class="kv-item"><div class="kv-key">User Identity</div><div class="kv-val mono">{{ decision.user_id }}</div></div>
+    <div class="kv-item"><div class="kv-key">Qualified Tool</div><div class="kv-val"><code>{{ decision.qualified_tool_id }}</code></div></div>
+    <div class="kv-item"><div class="kv-key">Policy Version</div><div class="kv-val mono">{{ decision.policy_version }}</div></div>
+    <div class="kv-item"><div class="kv-key">Matched Rules</div><div class="kv-val mono">{{ ', '.join(decision.rule_ids) or 'DEFAULT_DENY' }}</div></div>
+    <div class="kv-item"><div class="kv-key">Effective Permitted</div><div class="kv-val">{{ status_badge('OK' if decision.effective_permitted else 'FAILED') }}</div></div>
+    <div class="kv-item"><div class="kv-key">Argument Hash (SHA-256)</div><div class="kv-val mono">{{ decision.argument_hash }}</div></div>
+    <div class="kv-item"><div class="kv-key">Approval Receipt ID</div><div class="kv-val mono">{{ decision.approval_receipt_id or 'None' }}</div></div>
+    <div class="kv-item"><div class="kv-key">Timestamp</div><div class="kv-val mono">{{ decision.decided_at.isoformat() }}</div></div>
+  </div>
+
+  <div class="mb-12">
+    <div class="kv-key mb-12">Decision Reasons &amp; Provenance</div>
+    {% if decision.reasons %}
+      <ul>
+        {% for reason in decision.reasons %}<li class="mono">{{ reason }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-muted">No explicit rule reason recorded.</p>
+    {% endif %}
+  </div>
+
+  <div class="mb-12">
+    <div class="panel-header">
+      <h3 class="panel-title">Execution Lifecycle Timeline</h3>
+      <span class="panel-meta">From persisted execution_events</span>
+    </div>
+    {% if trace_events %}
+      <ol class="timeline">
+        {% for ev in trace_events %}
+          {% set s_low = ev.summary|lower %}
+          {% set cls = 'stage-block' if ('block' in s_low or 'reject' in s_low or 'deny' in s_low) else ('stage-warn' if ('quarantine' in s_low or 'approval' in s_low or 'restrict' in s_low) else 'stage-ok') %}
+          <li class="timeline-item {{ cls }}">
+            <div class="timeline-head">
+              <strong>#{{ ev.sequence }} · <code>{{ ev.stage }}</code></strong>
+              <span class="mono text-muted">{{ ev.occurred_at.strftime('%H:%M:%S UTC') }}</span>
+            </div>
+            <div class="timeline-summary">{{ ev.summary }}</div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="text-muted">No execution trace events recorded for correlation ID <code>{{ decision.correlation_id }}</code>.</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="panel-header">
+      <h3 class="panel-title">Audit Chain Verification</h3>
+      {% if chain_ok is not none %}
+        {{ status_badge('VALID' if chain_ok else 'INVALID') }}
+      {% endif %}
+    </div>
+    {% if chain_error %}
+      <div class="alert alert-error">{{ chain_error }}</div>
+    {% elif audit_event %}
+      <div class="kv-grid">
+        <div class="kv-item"><div class="kv-key">Audit Event ID</div><div class="kv-val mono">{{ audit_event.event_id }}</div></div>
+        <div class="kv-item"><div class="kv-key">Event Hash</div><div class="kv-val mono">{{ audit_event.event_hash[:32] }}...</div></div>
+        <div class="kv-item"><div class="kv-key">Previous Hash</div><div class="kv-val mono">{{ audit_event.prev_hash[:32] }}...</div></div>
+      </div>
+    {% else %}
+      <p class="text-muted">No linked audit event found for this decision ID.</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+  <div class="panel">
+    <div class="empty-state">
+      <strong>Select an execution row to inspect</strong>
+      View full request metadata, policy evaluation, masked execution trace timeline, and SHA-256 audit chain integrity.
+    </div>
+  </div>
+{% endif %}

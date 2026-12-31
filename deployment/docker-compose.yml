@@ -36,6 +36,49 @@ services:
           cpus: "1.0"
           memory: 512M
 
+  migrate:
+    profiles: ["maintenance"]
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agentshield_admin}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentshield}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [db_net]
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  agent:
+    profiles: ["client"]
+    build:
+      context: ..
+      dockerfile: apps/operations_agent/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [agent_net]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
   api:
     build:
       context: ..
@@ -44,10 +87,14 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+psycopg://${GATEWAY_DB_USER:-agentshield_gateway}:${GATEWAY_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentshield}
-      POLICY_FILE_PATH: /app/policies/default.yaml
+      POLICY_FILE_PATH: /app/policies/${AGENTSHIELD_POLICY_FILE:-default.yaml}
       KNOWLEDGE_MCP_URL: http://mcp-knowledge:8001/mcp
       TASKS_MCP_URL: http://mcp-tasks:8004/mcp
       RESEARCH_MCP_URL: http://mcp-research:8005/mcp
+      VAULT_DATABASE_URL: ${VAULT_DATABASE_URL:-}
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      APPROVAL_PUBLIC_KEY_B64: ${APPROVAL_PUBLIC_KEY_B64:-}
       APPROVAL_SERVICE_URL: http://approval:8006
       HTTP_SINK_URL: http://http-sink:8002
       MAIL_SINK_URL: http://mail-sink:8003

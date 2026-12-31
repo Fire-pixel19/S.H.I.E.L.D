@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge, risk_badge %}
+{% block title %}MCP Registry — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">MCP Registry</h1>
+    <p class="page-subtitle">Registered MCP servers, SHA-256 tool schema fingerprints, and drift quarantine reapproval. Downstream credentials are never displayed.</p>
+  </div>
+</div>
+
+{% if action_message %}<div class="alert alert-success">{{ action_message }}</div>{% endif %}
+{% if action_error %}<div class="alert alert-error">{{ action_error }}</div>{% endif %}
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Registered MCP Servers</h2>
+    <span class="panel-meta">{{ servers|length }} server(s)</span>
+  </div>
+  {% if servers %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Server ID</th>
+          <th>Display Name</th>
+          <th>Endpoint URL</th>
+          <th>Transport</th>
+          <th>Credential Ref</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in servers %}
+        <tr>
+          <td><code>{{ s.server_id }}</code></td>
+          <td>{{ s.display_name }}</td>
+          <td class="mono">{{ s.endpoint_url }}</td>
+          <td class="mono">{{ s.transport }}</td>
+          <td class="mono">{{ s.credential_ref or 'none' }}</td>
+          <td>{{ status_badge(s.status) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <strong>No MCP servers registered</strong>
+      Register servers through <code>POST /admin/servers</code> (admin JWT required).
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Registered Tools &amp; Schema Drift</h2>
+    <span class="panel-meta">{{ tools|length }} tool(s)</span>
+  </div>
+  {% if tools %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Qualified Tool ID</th>
+          <th>Access Class</th>
+          <th>Risk</th>
+          <th>Status</th>
+          <th>Current Fingerprint</th>
+          <th>Reapproval</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tools %}
+        <tr>
+          <td><code>{{ t.qualified_tool_id }}</code></td>
+          <td class="mono">{{ t.access_class }}</td>
+          <td>{{ risk_badge(t.risk_level) }}</td>
+          <td>{{ status_badge(t.status) }}</td>
+          <td class="mono">{{ t.current_fingerprint[:20] }}...</td>
+          <td>
+            {% if t.status == 'quarantined' %}
+              <form method="post" action="/dashboard/registry/tools/reapprove">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="qualified_tool_id" value="{{ t.qualified_tool_id }}">
+                <input type="hidden" name="expected_fingerprint" value="{{ t.current_fingerprint }}">
+                <button class="btn btn-sm btn-primary" type="submit">Reapprove</button>
+              </form>
+            {% else %}
+              <span class="text-muted">Verified</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <strong>No MCP tools registered</strong>
+      Sync tool schemas from your MCP servers to pin SHA-256 fingerprints.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

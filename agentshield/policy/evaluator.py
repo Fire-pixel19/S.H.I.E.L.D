@@ -109,6 +109,19 @@ class PolicyEvaluator:
     def content_hash(self) -> str:
         return self._content_hash
 
+    @property
+    def rules(self) -> tuple[PolicyRule, ...]:
+        """Return deterministically ordered loaded policy rules (read-only)."""
+        return self._rules
+
+    @property
+    def default_authorization(self) -> Authorization:
+        return self._policy.default_authorization
+
+    @property
+    def default_disposition(self) -> ContentDisposition:
+        return self._policy.default_disposition
+
     def evaluate(
         self,
         call: ToolCall,

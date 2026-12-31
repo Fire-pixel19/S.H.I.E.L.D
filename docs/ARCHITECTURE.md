@@ -1,8 +1,4 @@
-# AgentShield Architecture (v0 — Sprint 1 Slice)
-
-> **Status:** Draft | **Last verified:** M5.1 (2026-12-19) | **Owner track:** A
-
-This document describes **only implemented components** across Sprints 0–9 and M5.1. Later components are marked `[Planned]`.
+# AgentShield architecture
 
 ## Implemented Components
 
@@ -10,7 +6,7 @@ This document describes **only implemented components** across Sprints 0–9 and
 |---|---|---|
 | Core boundary contracts | `agentshield/core/` | `ToolCall`, `Authorization`, `ContentDisposition`, `DecisionRecord`, `AuditEvent`, `ErrorEnvelope`, canonical SHA-256 hashing, structured JSON logging |
 | MCP Server Registry & Tool Catalogue | `agentshield/registry/` | Registers servers (`security.mcp_servers`), syncs tools with server-qualified IDs (`<server>:<tool>`) and canonical SHA-256 fingerprints (`security.tools`, `security.tool_versions`). Changed schemas are quarantined, never auto-approved |
-| Identity | `agentshield/identity/` | Local users (`scrypt` password hashes, JWT HS256 auth), agents (SHA-256 hashed service tokens only), sessions (`security.users`, `agentshield.agents`, `security.agent_sessions`) |
+| Identity | `agentshield/identity/` | Local users (`scrypt` password hashes, JWT HS256 auth), agents (SHA-256 hashed service tokens only), sessions (`security.users`, `security.agents`, `security.agent_sessions`) |
 | Policy Schema, Loader, Evaluator & Harness | `agentshield/policy/` | Strict YAML v1 policies, default-deny (`BLOCK`/`REJECT`), deny-overrides, pure deterministic evaluator (`POL-02`), table-driven CLI harness (`POL-03`) |
 | Argument Validator | `agentshield/gateway/validation.py` | NFKC normalization, nesting depth and payload byte limits, JSON Schema Draft 2020-12 validation before server contact |
 | MCP Security Proxy | `agentshield/gateway/mcp_proxy.py` | One client per registered server, Streamable HTTP transport (`ADR-010`), no agent token passthrough |
@@ -45,9 +41,16 @@ sequenceDiagram
   Note over I,S: No downstream server contact occurs
 ```
 
-## Planned Components (Post-M5.1)
+## Integrated execution path
 
-- `[Planned]` Live FastAPI gateway/auth/admin/audit/trace routes and interactive HTMX operator dashboard (M5.2+)
-- `[Planned]` Separate Compose services for `approval`, `agent`, `mcp-tasks`, and `mcp-research`
-- `[Planned]` LangGraph reference agent with PostgreSQL checkpointer preserving provenance labels
-- `[Planned]` Optional Ollama profile (`MDL-03`), Repository/Database MCP servers (`AGT-03`), AI Security Analyst (`ANL-01`, STRETCH)
+The gateway hosts the LangGraph operations workflow. Its proposal node calls the configured model through the model proxy. Its enforcement node checks plan scope and sends each permitted proposal through the interceptor. Graph state contains only control fields. Tool payloads are local to the request. The optional agent container submits an authenticated request to the gateway on agent_net. It has no MCP or provider credentials.
+
+The interceptor persists the policy decision before any vault resolution or tool call. An authorized whole-field handle must match its session, destination and qualified operation. A call with no explicit destination uses the server ID. Routing fields and keys cannot contain handles. The resolved copy must pass schema validation without further normalization. The audit records a final payload hash separately from the original handle-based decision. Detected secrets receive no automatic destination or operation grants.
+
+The interceptor inspects the tool result before delivery. A withheld result records its disposition and quarantine ID. The tool may already have run. The three HTTP services preserve FastMCP session startup and accept their own Compose hostnames.
+
+PostgreSQL checkpoints store an encrypted snapshot at the end of a run. On subsequent requests, the agent restores prior sensitivity and handle references. This does not resume an interrupted graph step or automatically replay earlier actions. Without persistent vault configuration, checkpoints live in memory.
+
+## Scope still open
+
+Repository and database MCP servers, optional Ollama, a general SDK and the advisory analyst remain extensions. The controlled model fixture provides repeatable proposals. Live cloud inference requires separate validation.

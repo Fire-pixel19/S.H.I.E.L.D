@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Live Monitoring — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Live Monitoring</h1>
+    <p class="page-subtitle">Real-time view of every tool execution evaluated by AgentShield's single-choke-point interceptor.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="/dashboard/monitoring">Clear Filters</a>
+  </div>
+</div>
+
+<section class="panel">
+  <form
+    class="filter-bar"
+    hx-get="/dashboard/partials/monitoring"
+    hx-target="#monitoring-table-wrap"
+    hx-swap="innerHTML"
+  >
+    <input type="text" name="session_id" value="{{ filters.session_id }}" placeholder="Session ID...">
+    <input type="text" name="tool" value="{{ filters.tool }}" placeholder="Server or tool...">
+    <select name="authorization">
+      <option value="">All Authorizations</option>
+      {% for opt in ['ALLOW', 'BLOCK', 'REQUIRE_APPROVAL'] %}
+        <option value="{{ opt }}" {% if filters.authorization == opt %}selected{% endif %}>{{ opt }}</option>
+      {% endfor %}
+    </select>
+    <select name="disposition">
+      <option value="">All Dispositions</option>
+      {% for opt in ['ACCEPT', 'RESTRICT', 'QUARANTINE', 'REJECT'] %}
+        <option value="{{ opt }}" {% if filters.disposition == opt %}selected{% endif %}>{{ opt }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Apply Filters</button>
+  </form>
+
+  <div
+    id="monitoring-table-wrap"
+    hx-get="/dashboard/partials/monitoring?session_id={{ filters.session_id }}&amp;tool={{ filters.tool }}&amp;authorization={{ filters.authorization }}&amp;disposition={{ filters.disposition }}"
+    hx-trigger="every 5s"
+    hx-swap="innerHTML"
+  >
+    {% include "partials/monitoring_table.html" %}
+  </div>
+</section>
+
+<section id="inspector-panel">
+  {% include "partials/execution_inspector.html" %}
+</section>
+{% endblock %}

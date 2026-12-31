@@ -25,7 +25,7 @@ from agentshield.gateway.input import InputGateway
 from agentshield.gateway.model_proxy import ModelSecurityProxy
 from agentshield.gateway.output import OutputSecurityGateway
 from agentshield.identity import IdentityService
-from agentshield.inspection import SqlQuarantineStore
+from agentshield.inspection import InspectionConfig, ResponseInspector, SqlQuarantineStore
 from agentshield.interceptors import ExecutionInterceptor
 from agentshield.policy import PolicyEvaluator, load_policy_file
 from agentshield.provenance import SessionTaintTracker
@@ -33,7 +33,7 @@ from agentshield.registry import RegistryService
 from agentshield.vault import TokenVault, VaultStore, generate_master_key
 from agentshield.vault.crypto import load_master_key_from_b64
 from apps.operations_agent.agent import OperationsReferenceAgent
-from apps.operations_agent.checkpoints import CheckpointStore
+from apps.operations_agent.checkpoints import CheckpointStore, PostgresCheckpointStore
 
 
 class TraceStoreProtocol(Protocol):
@@ -96,6 +96,10 @@ def _resolve_vault_key(settings: Settings) -> bytes:
 
 
 def _resolve_provider(settings: Settings) -> ModelProvider:
+    if settings.model_provider.lower() == "operations-fixture":
+        from agentshield.adapters.operations import OperationsFixtureProvider
+
+        return OperationsFixtureProvider()
     if settings.model_provider.lower() == "gemini":
         return GeminiModelProvider(
             api_key=settings.gemini_api_key or "",
@@ -125,21 +129,31 @@ def build_container(settings: Settings) -> GatewayContainer | None:
     idempotency = SqlIdempotencyStore(engine)
     traces = SqlExecutionTraceStore(engine)
     proxy = McpClientPool(registry)
+    checkpoints = CheckpointStore()
+    master_key = _resolve_vault_key(settings)
+    vault_store: VaultStore | None = None
+    if settings.vault_database_url:
+        vault_engine = create_engine(settings.vault_database_url, pool_pre_ping=True)
+        if not settings.vault_master_key:
+            raise RuntimeError("Persistent vault requires a stable VAULT_MASTER_KEY")
+        vault_store = VaultStore(vault_engine)
+        if vault_engine.dialect.name == "postgresql":
+            checkpoints = PostgresCheckpointStore(vault_engine, master_key)
+    vault = TokenVault(
+        master_key=master_key,
+        audit=audit,
+        store=vault_store,
+    )
+
     interceptor = ExecutionInterceptor(
         registry=registry,
         policy=policy,
         audit=audit,
         proxy=proxy,
-    )
-
-    vault_store: VaultStore | None = None
-    if settings.vault_database_url:
-        vault_engine = create_engine(settings.vault_database_url, pool_pre_ping=True)
-        vault_store = VaultStore(vault_engine)
-    vault = TokenVault(
-        master_key=_resolve_vault_key(settings),
-        audit=audit,
-        store=vault_store,
+        vault=vault,
+        inspector=ResponseInspector(
+            config=InspectionConfig(quarantine_on_signals=True), quarantine_store=quarantine
+        ),
     )
 
     approval_verifier: ApprovalVerifier | None = None
@@ -150,7 +164,6 @@ def build_container(settings: Settings) -> GatewayContainer | None:
     input_gateway = InputGateway()
     output_gateway = OutputSecurityGateway()
     taint_tracker = SessionTaintTracker()
-    checkpoints = CheckpointStore()
     model_proxy = ModelSecurityProxy(
         provider=_resolve_provider(settings),
         vault=vault,

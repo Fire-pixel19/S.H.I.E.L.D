@@ -93,6 +93,7 @@ class _SpyMailClient:
 
 def _build_test_container(
     tmp_path: Path,
+    policy_path: Path = DEFAULT_POLICY,
 ) -> tuple[GatewayContainer, _SpyMailClient, str, ApprovalService]:
     engine = create_engine(
         f"sqlite:///{tmp_path / 'm52.db'}", connect_args={"check_same_thread": False}
@@ -115,7 +116,7 @@ def _build_test_container(
 
     registry = RegistryService(engine)
     identity = IdentityService(engine, jwt_secret="test-m52-jwt-secret-key-32-bytes!!")
-    policy = PolicyEvaluator(load_policy_file(DEFAULT_POLICY))
+    policy = PolicyEvaluator(load_policy_file(policy_path))
     audit = AuditStore(engine)
     consumed = ConsumedReceiptStore(engine)
     quarantine = SqlQuarantineStore(engine)
@@ -361,3 +362,58 @@ async def test_live_api_auth_mcp_admin_audit_traces_chat_and_dashboard(tmp_path:
         assert "<script>" not in partial.text
         assert "&lt;script&gt;" in partial.text
         assert "OK" in partial.text
+
+
+async def test_signed_call_once_then_replay_rejected(tmp_path: Path) -> None:
+    policy_path = tmp_path / "review.yaml"
+    policy_path.write_text(
+        DEFAULT_POLICY.read_text(encoding="utf-8").replace(
+            "authorization: ALLOW", "authorization: REQUIRE_APPROVAL"
+        ),
+        encoding="utf-8",
+    )
+    container, _, agent_token, approvals = _build_test_container(tmp_path, policy_path)
+    alice = container.identity.authenticate_user("alice", "alice-password")
+    headers = {
+        "Authorization": "Bearer " + container.identity.issue_user_jwt(alice),
+        "X-Agent-Token": agent_token,
+    }
+    sid = container.identity.create_session(user_id=alice.user_id, agent_id="agent-ops")
+    tool = container.registry.get_tool("knowledge:read_document")
+    assert tool
+    args = {"doc_id": "doc-001"}
+    req = approvals.create_request(
+        session_id=sid,
+        agent_id="agent-ops",
+        requester_user_id=alice.user_id,
+        qualified_tool_id="knowledge:read_document",
+        tool_fingerprint=tool.current_fingerprint,
+        validated_arguments=args,
+        policy_version=container.policy.policy_version,
+        risk_level="high",
+    )
+    receipt = approvals.approve(req.request_id, approver_user_id="reviewer", ttl_seconds=60)
+    body = {
+        "session_id": sid,
+        "server_id": "knowledge",
+        "tool_name": "read_document",
+        "arguments": args,
+        "approval_receipt": receipt.model_dump(mode="json"),
+    }
+    transport = httpx.ASGITransport(
+        app=create_app(settings=container.settings, container=container)
+    )
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", headers=headers
+    ) as client:
+        url = "/mcp/tools/call"
+        assert (await client.post(url, json={**body, "session_id": "missing"})).status_code == 403
+        pending = await client.post(url, json={**body, "approval_receipt": None})
+        assert pending.json()["decision"]["authorization"] == "REQUIRE_APPROVAL"
+        assert not pending.json()["executed"]
+        first = await client.post(url, json=body)
+        assert first.status_code == 200 and first.json()["executed"]
+        assert (await client.post(url, json=body)).status_code == 403
+        events = [e.event_type for e in container.audit.get_session_events(sid)]
+        assert events.count("execution_completed") == 1 and events[-1] == "approval_rejected"
+        assert container.audit.verify_session_chain(sid)[0]

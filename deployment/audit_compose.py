@@ -12,6 +12,8 @@ INTERNAL_ONLY_NETWORKS = frozenset({"agent_net", "mcp_net", "db_net", "sink_net"
 APP_SERVICES = frozenset(
     {
         "api",
+        "migrate",
+        "agent",
         "approval",
         "mcp-knowledge",
         "mcp-tasks",

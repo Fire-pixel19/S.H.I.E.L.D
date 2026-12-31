@@ -253,3 +253,73 @@ class AuditStore:
         )
         with self._connect() as conn:
             return [str(row[0]) for row in conn.execute(stmt).all()]
+
+    def get_decision(self, decision_id: str) -> DecisionRecord | None:
+        """Load a single immutable decision record by ID."""
+        with self._connect() as conn:
+            row = (
+                conn.execute(
+                    select(security_decisions_table).where(
+                        security_decisions_table.c.decision_id == decision_id
+                    )
+                )
+                .mappings()
+                .first()
+            )
+            if row is None:
+                return None
+            return DecisionRecord(
+                decision_id=str(row["decision_id"]),
+                correlation_id=str(row["correlation_id"]),
+                session_id=str(row["session_id"]),
+                agent_id=str(row["agent_id"]),
+                user_id=str(row["user_id"]),
+                qualified_tool_id=str(row["qualified_tool_id"]),
+                authorization=row["authorization"],
+                disposition=row["disposition"],
+                effective_permitted=bool(row["effective_permitted"]),
+                policy_version=str(row["policy_version"]),
+                rule_ids=list(row["rule_ids"]),
+                reasons=list(row["reasons"]),
+                argument_hash=str(row["argument_hash"]),
+                transform_hashes=list(row["transform_hashes"]),
+                approval_receipt_id=row["approval_receipt_id"],
+                decided_at=_as_utc(row["decided_at"]),
+            )
+
+    def list_events(
+        self,
+        *,
+        session_id: str | None = None,
+        event_type: str | None = None,
+        limit: int = 100,
+    ) -> list[AuditEvent]:
+        """Return recent append-only audit events ordered newest first."""
+        stmt = (
+            select(audit_events_table)
+            .order_by(audit_events_table.c.occurred_at.desc())
+            .limit(max(1, min(limit, 500)))
+        )
+        if session_id is not None:
+            stmt = stmt.where(audit_events_table.c.session_id == session_id)
+        if event_type is not None:
+            stmt = stmt.where(audit_events_table.c.event_type == event_type)
+        with self._connect() as conn:
+            rows = conn.execute(stmt).mappings()
+            return [
+                AuditEvent(
+                    event_id=str(row["event_id"]),
+                    correlation_id=str(row["correlation_id"]),
+                    session_id=str(row["session_id"]),
+                    sequence_number=int(row["sequence_number"]),
+                    event_type=str(row["event_type"]),
+                    actor_type=str(row["actor_type"]),
+                    actor_id=str(row["actor_id"]),
+                    decision_id=row["decision_id"],
+                    payload=dict(row["payload"]),
+                    occurred_at=_as_utc(row["occurred_at"]),
+                    prev_hash=str(row["prev_hash"]),
+                    event_hash=str(row["event_hash"]),
+                )
+                for row in rows
+            ]

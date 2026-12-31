@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "components/status_badge.html" import status_badge %}
+{% block title %}Settings &amp; Topology — AgentShield SOC{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Settings &amp; Architecture Topology</h1>
+    <p class="page-subtitle">Read-only configuration overview. API keys, passwords, token hashes, vault master keys, and Ed25519 private keys are never exposed.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Trust Boundary &amp; MCP Topology</h2>
+    <span class="panel-meta">Isolated Docker networks (agent_net, mcp_net, db_net, sink_net)</span>
+  </div>
+  <div class="topology-wrap">
+    <svg viewBox="0 0 920 210" width="100%" height="210" role="img" aria-label="AgentShield Trust Boundary Topology">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1565C0"/>
+        </marker>
+      </defs>
+      <rect x="14" y="65" width="110" height="72" rx="8" fill="#FFFFFF" stroke="#999999"/>
+      <text x="69" y="96" text-anchor="middle" fill="#252525" font-size="12" font-weight="700">Operator /</text>
+      <text x="69" y="114" text-anchor="middle" fill="#666666" font-size="11">User Client</text>
+
+      <line x1="124" y1="101" x2="178" y2="101" stroke="#1565C0" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+      <rect x="180" y="34" width="210" height="134" rx="10" fill="#252525" stroke="#1565C0" stroke-width="2"/>
+      <text x="285" y="58" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">AgentShield Gateway</text>
+      <text x="285" y="78" text-anchor="middle" fill="#E5E5E5" font-size="11">FastAPI · ExecutionInterceptor</text>
+      <text x="285" y="96" text-anchor="middle" fill="#999999" font-size="10">PolicyEvaluator (Default-Deny)</text>
+      <text x="285" y="114" text-anchor="middle" fill="#999999" font-size="10">Input/Output GW · Token Vault</text>
+      <text x="285" y="132" text-anchor="middle" fill="#999999" font-size="10">ApprovalVerifier (Public Key Only)</text>
+      <text x="285" y="152" text-anchor="middle" fill="#FFFFFF" font-size="10">edge_net / mcp_net / db_net</text>
+
+      <line x1="390" y1="68" x2="454" y2="48" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <line x1="390" y1="101" x2="454" y2="101" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <line x1="390" y1="136" x2="454" y2="156" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+      <rect x="456" y="18" width="185" height="52" rx="8" fill="#FFFFFF" stroke="#252525" stroke-width="1.5"/>
+      <text x="548" y="40" text-anchor="middle" fill="#252525" font-size="11" font-weight="700">Approval Service :8006</text>
+      <text x="548" y="57" text-anchor="middle" fill="#666666" font-size="10">Ed25519 Private Key · db_net</text>
+
+      <rect x="456" y="78" width="185" height="48" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="1.5"/>
+      <text x="548" y="100" text-anchor="middle" fill="#1565C0" font-size="11" font-weight="700">PostgreSQL 16 :5432</text>
+      <text x="548" y="115" text-anchor="middle" fill="#666666" font-size="10">4 schemas · RBAC · db_net</text>
+
+      <rect x="456" y="136" width="185" height="54" rx="8" fill="#FFFFFF" stroke="#999999" stroke-width="1.5"/>
+      <text x="548" y="158" text-anchor="middle" fill="#252525" font-size="11" font-weight="700">MCP Servers (mcp_net)</text>
+      <text x="548" y="175" text-anchor="middle" fill="#666666" font-size="10">Knowledge · Tasks · Research</text>
+
+      <line x1="641" y1="163" x2="700" y2="163" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+      <rect x="702" y="136" width="196" height="54" rx="8" fill="#FFFFFF" stroke="#C62828" stroke-width="1.8"/>
+      <text x="800" y="158" text-anchor="middle" fill="#C62828" font-size="11" font-weight="700">Isolated Sinks (sink_net)</text>
+      <text x="800" y="175" text-anchor="middle" fill="#666666" font-size="10">http-sink :8002 · mail-sink :8003</text>
+    </svg>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">Model Provider &amp; Security Controls</h2></div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-key">Environment</div><div class="kv-val mono">{{ config.app_env }}</div></div>
+      <div class="kv-item"><div class="kv-key">Model Provider</div><div class="kv-val mono">{{ config.model_provider }}</div></div>
+      <div class="kv-item"><div class="kv-key">Model ID</div><div class="kv-val mono">{{ config.gemini_model_id }}</div></div>
+      <div class="kv-item"><div class="kv-key">Gemini Key Configured</div><div class="kv-val">{{ status_badge('OK' if config.gemini_key_set else 'DISABLED') }}</div></div>
+      <div class="kv-item"><div class="kv-key">Approval Public Key Loaded</div><div class="kv-val">{{ status_badge('OK' if config.approval_pub_key_set else 'DISABLED') }}</div></div>
+      <div class="kv-item"><div class="kv-key">Policy Path</div><div class="kv-val mono">{{ config.policy_file_path }}</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">Service Endpoints</h2></div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-key">Knowledge MCP</div><div class="kv-val mono">{{ config.knowledge_mcp_url }}</div></div>
+      <div class="kv-item"><div class="kv-key">Tasks MCP</div><div class="kv-val mono">{{ config.tasks_mcp_url }}</div></div>
+      <div class="kv-item"><div class="kv-key">Research MCP</div><div class="kv-val mono">{{ config.research_mcp_url }}</div></div>
+      <div class="kv-item"><div class="kv-key">Approval Service</div><div class="kv-val mono">{{ config.approval_service_url }}</div></div>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">Local Users</h2><span class="panel-meta">Password hashes never exposed</span></div>
+    {% if users %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Username</th><th>Role</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="mono">{{ u.username }}</td>
+            <td class="mono">{{ u.role.value }}</td>
+            <td>{{ status_badge('ACTIVE' if u.active else 'DISABLED') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">No local users found.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">Registered Agents</h2><span class="panel-meta">Token hashes never exposed</span></div>
+    {% if agents %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Agent ID</th><th>Display Name</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in agents %}
+          <tr>
+            <td><code>{{ a.agent_id }}</code></td>
+            <td>{{ a.display_name }}</td>
+            <td>{{ status_badge(a.status) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">No agents registered yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
