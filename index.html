@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Try S.H.I.E.L.D in a browser. Review synthetic MCP tool requests, run a policy simulation and verify a local audit chain."
+    />
+    <title>S.H.I.E.L.D · Security console</title>
+    <link rel="icon" href="shield.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="icons.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to dashboard</a>
+    <aside id="rail"></aside>
+    <div id="shade" data-action="menu"></div>
+    <header>
+      <button
+        id="menu"
+        aria-label="Toggle navigation"
+        data-action="menu"
+      ></button>
+      <a class="compact" href="#overview" aria-label="S.H.I.E.L.D overview"
+        ><img src="shield.svg" alt="" />S.H.I.E.L.D</a
+      ><span class="crumb">Workspace <span>/</span></span>
+      <strong id="page"></strong>
+      <span class="tag"
+        ><i></i> Interactive demo <span>· Synthetic data</span></span
+      >
+      <button
+        data-action="reset"
+        id="reset"
+        title="Reset demo"
+        aria-label="Reset demo"
+      ></button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <dialog aria-labelledby="panel-title"></dialog>
+    <div id="notice" role="status"></div>
+    <noscript>Enable JavaScript to explore the browser simulation.</noscript>
+  </body>
+</html>
