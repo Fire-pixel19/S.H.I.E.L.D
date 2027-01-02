@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 210" width="100%" height="210" role="img" aria-label="S.H.I.E.L.D Trust Boundary Topology">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1565C0"/>
+        </marker>
+      </defs>
+      <rect x="14" y="65" width="110" height="72" rx="8" fill="#FFFFFF" stroke="#999999"/>
+      <text x="69" y="96" text-anchor="middle" fill="#252525" font-size="12" font-weight="700">Operator /</text>
+      <text x="69" y="114" text-anchor="middle" fill="#666666" font-size="11">User Client</text>
+
+      <line x1="124" y1="101" x2="178" y2="101" stroke="#1565C0" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+      <rect x="180" y="34" width="210" height="134" rx="10" fill="#252525" stroke="#1565C0" stroke-width="2"/>
+      <text x="285" y="58" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">S.H.I.E.L.D Gateway</text>
+      <text x="285" y="78" text-anchor="middle" fill="#E5E5E5" font-size="11">FastAPI · ExecutionInterceptor</text>
+      <text x="285" y="96" text-anchor="middle" fill="#999999" font-size="10">PolicyEvaluator (Default-Deny)</text>
+      <text x="285" y="114" text-anchor="middle" fill="#999999" font-size="10">Input/Output GW · Token Vault</text>
+      <text x="285" y="132" text-anchor="middle" fill="#999999" font-size="10">ApprovalVerifier (Public Key Only)</text>
+      <text x="285" y="152" text-anchor="middle" fill="#FFFFFF" font-size="10">edge_net / mcp_net / db_net</text>
+
+      <line x1="390" y1="68" x2="454" y2="48" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <line x1="390" y1="101" x2="454" y2="101" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <line x1="390" y1="136" x2="454" y2="156" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+      <rect x="456" y="18" width="185" height="52" rx="8" fill="#FFFFFF" stroke="#252525" stroke-width="1.5"/>
+      <text x="548" y="40" text-anchor="middle" fill="#252525" font-size="11" font-weight="700">Approval Service :8006</text>
+      <text x="548" y="57" text-anchor="middle" fill="#666666" font-size="10">Ed25519 Private Key · db_net</text>
+
+      <rect x="456" y="78" width="185" height="48" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="1.5"/>
+      <text x="548" y="100" text-anchor="middle" fill="#1565C0" font-size="11" font-weight="700">PostgreSQL 16 :5432</text>
+      <text x="548" y="115" text-anchor="middle" fill="#666666" font-size="10">4 schemas · RBAC · db_net</text>
+
+      <rect x="456" y="136" width="185" height="54" rx="8" fill="#FFFFFF" stroke="#999999" stroke-width="1.5"/>
+      <text x="548" y="158" text-anchor="middle" fill="#252525" font-size="11" font-weight="700">MCP Servers (mcp_net)</text>
+      <text x="548" y="175" text-anchor="middle" fill="#666666" font-size="10">Knowledge · Tasks · Research</text>
+
+      <line x1="641" y1="163" x2="700" y2="163" stroke="#1565C0" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+      <rect x="702" y="136" width="196" height="54" rx="8" fill="#FFFFFF" stroke="#C62828" stroke-width="1.8"/>
+      <text x="800" y="158" text-anchor="middle" fill="#C62828" font-size="11" font-weight="700">Isolated Sinks (sink_net)</text>
+      <text x="800" y="175" text-anchor="middle" fill="#666666" font-size="10">http-sink :8002 · mail-sink :8003</text>
+    </svg>

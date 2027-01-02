@@ -16,11 +16,16 @@ const colors = {
   Verified: "green",
 };
 const badge = (s) =>
-  '<span class="badge" style="--accent:var(--' +
-  (colors[s] || "blue") +
-  ')"><i></i>' +
-  s +
-  "</span>";
+  chip(
+    {
+      Allowed: "ALLOW",
+      Approved: "APPROVED",
+      Blocked: "BLOCK",
+      Pending: "PENDING",
+      Denied: "REJECT",
+      Quarantined: "QUARANTINE",
+    }[s] || s.toUpperCase(),
+  );
 const button = (a, label, cl = "outline") =>
   '<button class="' + cl + '" data-action="' + a + '">' + label + "</button>";
 const kv = (k, v) =>
@@ -101,58 +106,66 @@ const pages = {
   overview: [
     "Overview",
     "layout-dashboard",
-    "Security overview",
-    "Monitor agent requests and review policy decisions.",
+    "Security Overview",
+    "Runtime enforcement telemetry from S.H.I.E.L.D gateway, MCP registry, audit chain, and Approval Service. Policy operations-demo.",
   ],
   monitor: [
-    "Live monitoring",
+    "Live Monitoring",
     "activity",
-    "Live monitoring",
-    "Explore every simulated request and its outcome.",
+    "Live Monitoring",
+    "Real-time view of tool executions simulated by the S.H.I.E.L.D interceptor.",
   ],
   security: [
-    "Security events",
+    "Security Events",
     "shield-alert",
-    "Security events",
-    "Investigate blocked requests and quarantined content.",
+    "Security Events",
+    "Review blocked operations and quarantined tool responses.",
   ],
   approvals: [
     "Approvals",
-    "list-checks",
-    "Approvals",
-    "Review individual requests for access to restricted task details.",
+    "check-square",
+    "Human Approvals",
+    "Review pending requests for restricted task details.",
   ],
   sessions: [
-    "Agent sessions",
-    "network",
-    "Agent sessions",
-    "Follow a single agent across tools and policy decisions.",
+    "Agent Sessions",
+    "users",
+    "Agent Sessions",
+    "Inspect identity, session activity and security decisions.",
   ],
   registry: [
-    "MCP registry",
-    "boxes",
-    "MCP registry",
-    "Compare tool definitions and inspect the most recent requests.",
+    "MCP Registry",
+    "server",
+    "MCP Registry",
+    "Registered MCP servers, tool fingerprints and quarantined changes.",
   ],
-  vault: [
-    "Token vault",
-    "vault",
-    "Token vault",
-    "Explore the synthetic values hidden from the model.",
+  audit: [
+    "Audit & Traces",
+    "file-check-2",
+    "Audit & Execution Traces",
+    "SHA-256 hash-linked records for this synthetic browser session.",
   ],
   policies: [
     "Policies",
     "scroll-text",
-    "Policy simulator",
-    "Preview an example decision before adding it to the activity log.",
+    "Policy Management",
+    "Test sample authorization rules without executing a tool.",
   ],
-  audit: [
-    "Audit & traces",
-    "fingerprint",
-    "Audit & traces",
-    "Verify the SHA-256 chain created in this browser.",
+  settings: [
+    "Settings",
+    "settings",
+    "Settings & Architecture Topology",
+    "Read-only view of the original Docker architecture. This demo has no connection to the services shown.",
+  ],
+  vault: [
+    "Token Vault",
+    "vault",
+    "Token Vault",
+    "Explore how a synthetic field is hidden from the model.",
   ],
 };
+let hours = 24,
+  disposition = "";
 const agents = ["Atlas", "Nova", "Scout", "Relay"];
 let log = [],
   page = "overview",
@@ -196,7 +209,7 @@ async function seal() {
     if (!log[i].hash)
       log[i].hash = await digest(log[i], log[i - 1]?.hash || "GENESIS");
 }
-async function reset() {
+async function reset(target = "overview") {
   seed = 31;
   log = [];
   epoch = Date.now();
@@ -224,7 +237,7 @@ async function reset() {
       const sid = 100 + Math.floor((i * 5 + (j % 5)) / 2);
       add(
         kind,
-        epoch - (24 - i - j / count) * 1800000,
+        epoch - (24 - i - j / count) * 3600000,
         agents[sid % 4],
         "S-" + sid,
       );
@@ -245,7 +258,7 @@ async function reset() {
     add(k, epoch - (9 - i) * 9000, agents[sid % 4], "S-" + sid);
   }
   await seal();
-  navigate("overview");
+  navigate(target);
 }
 const current = () => {
   const done = new Set(log.map((e) => e.ref));
@@ -268,205 +281,372 @@ const sidFor = (k) =>
 const nameFor = (k) => agents[Number(sidFor(k).slice(2)) % 4];
 function nav() {
   const pending = current().filter((e) => e.outcome === "Pending").length;
+  $("#pending").textContent = pending + " pending";
   $("#rail").innerHTML =
-    '<a class="brand" href="#overview"><img src="shield.svg" alt="">S.H.I.E.L.D</a><nav>' +
+    '<div class="sidebar-brand"><a class="brand-link" href="#overview"><span class="brand-shield">' +
+    icon("shield-check") +
+    '</span><span class="brand-text">S.H.I.E.L.D</span></a></div><nav class="sidebar-nav">' +
     Object.entries(pages)
       .map(
-        ([id, [name, glyph]], i) =>
-          (i === 0
-            ? "<small>MONITOR</small>"
-            : i === 4
-              ? "<small>GOVERN</small>"
-              : i === 8
-                ? "<small>EVIDENCE</small>"
-                : "") +
-          '<a href="#' +
+        ([id, [name, glyph]]) =>
+          '<a class="nav-item ' +
+          (page === id ? "active" : "") +
+          '" href="#' +
           id +
-          '" ' +
-          (id === page ? 'class="active" aria-current="page"' : "") +
-          ">" +
-          icon(glyph) +
+          '" title="' +
           name +
-          (id === "approvals" && pending ? "<b>" + pending + "</b>" : "") +
-          "</a>",
+          '">' +
+          icon(glyph) +
+          '<span class="nav-label">' +
+          name +
+          "</span></a>",
       )
       .join("") +
-    '</nav><div class="bottom">' +
-    button("about", icon("book-open") + "Demo guide", "") +
-    '<a target="_blank" rel="noopener" href="https://github.com/Fire-pixel19/S.H.I.E.L.D">' +
-    icon("external-link") +
-    "Source code</a></div>";
-  $("#page").textContent = pages[page][0];
+    '</nav><div class="sidebar-footer"><span class="sidebar-footer-text mono">v1.0.0</span><button class="sidebar-footer-text" data-action="about">Demo guide</button><a href="https://github.com/Fire-pixel19/S.H.I.E.L.D" rel="noopener" target="_blank">GitHub</a></div>';
+  document.title = pages[page][0] + " — S.H.I.E.L.D SOC Demo";
 }
+function setMenu(open) {
+  document.body.classList.toggle("open", open);
+  $("#menu").setAttribute(
+    "aria-expanded",
+    String(
+      innerWidth <= 960 ? open : !$("#rail").classList.contains("collapsed"),
+    ),
+  );
+  if (open) $("#rail .active")?.focus();
+  else if ($("#rail").contains(document.activeElement) && innerWidth <= 960)
+    $("#menu").focus();
+}
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !panel.open) setMenu(false);
+});
 function navigate(target, what = "", sid = "") {
+  disposition = "";
   page = Object.hasOwn(pages, target) ? target : "overview";
   filter = what;
   query = "";
   session = sid;
-  document.body.classList.remove("open");
+  setMenu(false);
   panel.close();
   if (location.hash !== "#" + page) history.pushState(null, "", "#" + page);
   render();
   window.scrollTo(0, 0);
 }
 window.onpopstate = () => navigate(location.hash.slice(1));
-const times = (e) =>
-  Math.max(0, Math.min(23, 23 - Math.floor((epoch - e.t) / 1800000)));
-function series(data) {
-  const bins = Array(24).fill(0);
-  data.forEach((e) => bins[times(e)]++);
-  return bins;
-}
-function line(nums, w, h, max) {
-  return nums
-    .map(
-      (v, i) =>
-        (i ? "L" : "M") +
-        ((w * i) / (nums.length - 1)).toFixed(2) +
-        " " +
-        (h - (h * v) / max).toFixed(2),
-    )
-    .join(" ");
-}
-function chart(data) {
-  const counts = series(data),
-    max = Math.ceil(Math.max(...counts) / 4) * 4;
-  const grid = Array.from(
-    { length: 5 },
-    (_, i) =>
-      '<path d="M0 ' +
-      40 * i +
-      'H600" stroke="#dfe6f1" stroke-dasharray="4 4"/><text x="-12" y="' +
-      (40 * i + 4) +
-      '" text-anchor="end" fill="#71809a" font-size="12">' +
-      (max * (4 - i)) / 4 +
-      "</text>",
-  ).join("");
-  const d = line(counts, 600, 160, max);
+function heading(title, meta = "") {
   return (
-    '<div class="panel"><div class="head"><h2>Request activity</h2><span class="key"><i style="color:var(--blue)"></i>Last 12 hours</span></div><div class="plot"><svg role="img" aria-label="Requests per half hour. Peak ' +
-    Math.max(...counts) +
-    '." preserveAspectRatio="none" viewBox="-32 -7 638 171"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#407dff" stop-opacity=".28"/><stop offset="1" stop-color="#407dff" stop-opacity=".01"/></linearGradient></defs>' +
-    grid +
-    '<path d="' +
-    d +
-    'V160H0Z" fill="url(#fade)"/><path d="' +
-    d +
-    '" stroke="#326ef4" stroke-width="2.6" vector-effect="non-scaling-stroke"/></svg><div class="axis">' +
-    [12, 9, 6, 3, 0]
-      .map(
-        (n) =>
-          "<span>" + (n ? fmt(epoch - n * 3600000, false) : "Now") + "</span>",
-      )
-      .join("") +
-    "</div></div></div>"
+    '<div class="panel-header"><h2 class="panel-title">' +
+    title +
+    '</h2><span class="panel-meta">' +
+    meta +
+    "</span></div>"
   );
 }
-function overview(data) {
-  const stats = [
-    ["Requests", "activity", "blue", data],
-    ["Allowed", "circle-check", "green", data.filter(accepted)],
-    [
-      "Blocked",
-      "shield-off",
-      "red",
-      data.filter((e) => group(e) === "Blocked"),
-    ],
-    ["Pending", "clock-3", "gold", data.filter((e) => e.outcome === "Pending")],
-  ];
-  const metrics = stats
-    .map(([label, glyph, c, records]) => {
-      const v = series(records);
-      return button(
-        "stat-" + label,
-        '<div class="bar">' +
-          label +
-          box(glyph, c) +
-          '</div><div class="bar"><span class="number">' +
-          records.length +
-          '</span><svg class="spark" style="--accent:var(--' +
-          c +
-          ')" viewBox="0 -3 102 36" aria-hidden="true"><path d="' +
-          line(v, 100, 30, Math.max(1, ...v)) +
-          '"/></svg></div>',
-        "metric",
-      );
-    })
-    .join("");
-  const a = (100 * stats[1][3].length) / data.length,
-    b = a + (100 * stats[2][3].length) / data.length;
+function block(title, body, meta = "") {
+  return '<section class="panel">' + heading(title, meta) + body + "</section>";
+}
+const auth = (e) =>
+  e.outcome === "Pending"
+    ? "REQUIRE_APPROVAL"
+    : status(e) === "Blocked"
+      ? "BLOCK"
+      : "ALLOW";
+const disp = (e) =>
+  e.kind === "injection"
+    ? "QUARANTINE"
+    : e.kind === "vault"
+      ? "RESTRICT"
+      : auth(e) === "BLOCK"
+        ? "REJECT"
+        : "ACCEPT";
+const chip = (v) =>
+  '<span class="badge badge-' +
+  (["BLOCK", "REJECT", "QUARANTINE", "BLOCKED"].includes(v)
+    ? "red"
+    : ["PENDING", "REQUIRE_APPROVAL", "RESTRICT"].includes(v)
+      ? "amber"
+      : "blue") +
+  '">' +
+  v +
+  "</span>";
+const date = (t) => new Date(t).toLocaleDateString("sv-SE") + " " + fmt(t);
+function canvas(type, labels, values, colors) {
   return (
-    '<div class="metrics">' +
-    metrics +
-    '</div><div class="charts">' +
-    chart(data) +
-    '<div class="panel"><div class="head"><h2>Decision breakdown</h2></div><div class="ringbox"><div class="ring" style="background:conic-gradient(var(--green) 0 ' +
-    a +
-    "%,var(--red) 0 " +
-    b +
-    '%,var(--gold) 0)"><div><span class="number">' +
-    Math.round(a) +
-    '%</span>Allowed</div></div><div class="legend">' +
+    '<div class="chart-box"><canvas aria-label="' +
+    labels.map((l, i) => l + " " + values[i]).join(", ") +
+    "\" data-chart='" +
+    JSON.stringify({ type, labels, values, colors }) +
+    "'></canvas></div>"
+  );
+}
+const services = [
+  "FastAPI Gateway",
+  "PostgreSQL",
+  "Approval Service",
+  "MCP Knowledge",
+  "MCP Tasks",
+  "MCP Research",
+];
+function overview(all) {
+  const data = all.filter((e) => epoch - e.t < hours * 3600000);
+  const allowed = data.filter((e) => auth(e) === "ALLOW").length,
+    blocked = data.filter((e) => auth(e) === "BLOCK").length;
+  const pending = data.length - allowed - blocked,
+    quarantine = data.filter((e) => disp(e) === "QUARANTINE").length;
+  const stats = [
+    [
+      "Active Sessions",
+      new Set(data.map((e) => e.sid)).size,
+      "Agent identity sessions",
+      "sessions",
+    ],
+    [
+      "Total Requests",
+      data.length + log.filter((e) => epoch - e.t < hours * 3600000).length,
+      "Decisions + audit events",
+      "audit",
+    ],
+    ["Total Tool Calls", data.length, "Evaluated tool calls", "monitor"],
+    ["Allowed Requests", allowed, "Policy authorized", "monitor/ALLOW", "blue"],
+    [
+      "Blocked Requests",
+      blocked,
+      "Denied by enforcement",
+      "monitor/BLOCK",
+      "red",
+    ],
+    ["Pending Approvals", pending, "Awaiting human review", "approvals"],
+    [
+      "Quarantined Content",
+      quarantine,
+      "Isolated responses",
+      "security/QUARANTINE",
+      "red",
+    ],
+    [
+      "Security Events",
+      blocked + quarantine,
+      "Blocks + quarantines",
+      "security",
+    ],
+  ];
+  const health = block(
+    "System Health (Application-Level Probes)",
+    '<div class="grid-health">' +
+      services
+        .map(
+          (name, i) =>
+            '<div class="health-card"><div class="health-top"><span class="health-name">' +
+            name +
+            "</span>" +
+            chip("HEALTHY") +
+            '</div><div class="health-detail">' +
+            [3, 6, 8, 9, 7, 11][i] +
+            " ms · " +
+            (i === 1 ? "Database ready" : "HTTP 200") +
+            '</div><div class="health-detail">Checked ' +
+            fmt(epoch) +
+            "</div></div>",
+        )
+        .join("") +
+      "</div>",
+    "Simulated service status",
+  );
+  const metrics =
+    '<section class="grid-metrics">' +
     stats
-      .slice(1)
-      .map(([label, , c, records]) =>
-        kv(
-          '<span class="key"><i style="color:var(--' +
-            c +
-            ')"></i>' +
-            label +
+      .map(([k, v, f, target, c]) =>
+        button(
+          "stat-" + target,
+          '<span class="metric-label">' +
+            k +
+            '</span><strong class="metric-value" style="color:var(--' +
+            (c || "charcoal") +
+            ')">' +
+            v +
+            '</strong><span class="metric-foot">' +
+            f +
             "</span>",
-          records.length,
+          "metric-card metric",
         ),
       )
       .join("") +
-    '</div></div></div></div><div class="panel rows"><div class="head"><h2>Recent requests</h2>' +
-    button("monitor", "View all " + icon("arrow-up-right"), "text") +
-    "</div>" +
-    table(data.slice(0, 6)) +
-    "</div>"
+    "</section>";
+  const size = hours === 1 ? 12 : hours === 168 ? 7 : hours === 720 ? 30 : 24;
+  const interval = (hours * 3600000) / size,
+    bins = Array(size).fill(0);
+  data.forEach(
+    (e) =>
+      bins[
+        Math.min(size - 1, size - 1 - Math.floor((epoch - e.t) / interval))
+      ]++,
+  );
+  const labels = bins.map((v, i) => {
+    const t = epoch - (size - i - 1) * interval;
+    return hours <= 24
+      ? fmt(t, false)
+      : new Date(t).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+        });
+  });
+  const blue = "#1565C0",
+    red = "#C62828",
+    gray = "#252525";
+  const charts =
+    '<section class="grid-charts-3">' +
+    block(
+      "Request Volume",
+      canvas("line", labels, bins, [blue]),
+      "Last " + hours + "h",
+    ) +
+    block(
+      "Authorization Distribution",
+      canvas(
+        "doughnut",
+        ["ALLOW", "BLOCK", "REQUIRE_APPROVAL"],
+        [allowed, blocked, pending],
+        [blue, red, gray],
+      ),
+      "Decision outcome",
+    ) +
+    block(
+      "Content Disposition",
+      canvas(
+        "doughnut",
+        ["ACCEPT", "RESTRICT", "QUARANTINE", "REJECT"],
+        ["ACCEPT", "RESTRICT", "QUARANTINE", "REJECT"].map(
+          (k) => data.filter((e) => disp(e) === k).length,
+        ),
+        [blue, gray, "#999999", red],
+      ),
+      "Separate from authorization",
+    ) +
+    "</section>";
+  const summary =
+    '<section class="grid-charts-2">' +
+    block(
+      "Security Event Categories",
+      canvas(
+        "bar",
+        ["Outbound mail", "Tool drift", "Quarantine", "Review denied"],
+        ["mail", "drift", "injection", "review"].map(
+          (k) =>
+            data.filter((e) => e.kind === k && group(e) === "Blocked").length,
+        ),
+        [red],
+      ),
+      "Rule classification",
+    ) +
+    block(
+      "Registry & Policy Snapshot",
+      '<div class="kv-grid">' +
+        [
+          ["MCP Servers", 3],
+          ["Registered Tools", 6],
+          ["Quarantined Tools", 1],
+          ["Policy Version", "operations-demo"],
+        ]
+          .map(
+            ([k, v]) =>
+              '<div class="kv-item"><div class="kv-key">' +
+              k +
+              '</div><div class="kv-val mono">' +
+              v +
+              "</div></div>",
+          )
+          .join("") +
+        "</div>",
+      '<a href="#registry">Manage Registry</a>',
+    ) +
+    "</section>";
+  return (
+    health +
+    metrics +
+    charts +
+    summary +
+    block(
+      "Recent Security Decisions",
+      table(data.slice(0, 8)),
+      '<a href="#monitor">Live Monitoring</a>',
+    )
   );
 }
-const empty = (t) => '<div class="empty">' + t + "</div>";
+const empty = (t) => '<div class="empty empty-state">' + t + "</div>";
 function table(data, audit = false) {
   if (!data.length) return empty("No matching requests.");
+  const fields = [
+    "Timestamp",
+    audit ? "Entry hash" : "Decision ID",
+    "Session",
+    "Agent",
+    "Server",
+    "Tool",
+    "Authorization",
+    "Disposition",
+    "Permitted",
+    "Inspect",
+  ];
   return (
-    '<div class="row hd"><span>Time</span><span>Agent</span><span>Tool</span><span>' +
-    (audit ? "Hash" : "Session") +
-    "</span><span>Outcome</span><span></span></div>" +
+    '<div class="table-wrap"><table><thead><tr>' +
+    fields.map((h) => "<th>" + h + "</th>").join("") +
+    "</tr></thead><tbody>" +
     data
-      .map((e) =>
-        button(
-          "event-" + e.id,
-          "<time>" +
-            fmt(e.t) +
-            "</time><span>" +
-            e.agent +
-            "</span><code>" +
-            scenarios[e.kind][3] +
-            '</code><code class="muted">' +
-            (audit ? e.hash.slice(0, 10) : e.sid) +
-            "</code>" +
-            badge(e.outcome) +
-            icon("chevron-right"),
-          "row",
-        ),
-      )
-      .join("")
+      .map((e) => {
+        const s = scenarios[e.kind];
+        const vals = [
+          date(e.t),
+          "<code>" + e.hash.slice(0, 10) + "</code>",
+          button("session-" + e.sid, e.sid, "text"),
+          e.agent,
+          s[2],
+          "<code>" + s[3] + "</code>",
+          chip(auth(e)),
+          chip(disp(e)),
+          chip(
+            auth(e) === "ALLOW"
+              ? "OK"
+              : auth(e) === "BLOCK"
+                ? "BLOCKED"
+                : "PENDING",
+          ),
+          button("event-" + e.id, "Inspect", "btn btn-sm"),
+        ];
+        return (
+          '<tr class="clickable" data-action="event-' +
+          e.id +
+          '">' +
+          vals
+            .map(
+              (v, i) =>
+                '<td data-label="' +
+                fields[i] +
+                '" class="' +
+                (i < 5 ? "mono" : "") +
+                '">' +
+                v +
+                "</td>",
+            )
+            .join("") +
+          "</tr>"
+        );
+      })
+      .join("") +
+    "</tbody></table></div>"
   );
 }
 function filtered() {
   const source = page === "audit" ? [...log].reverse() : current();
   const hits = source.filter(
     (e) =>
-      (!session || e.sid === session) &&
+      (!session || e.sid.toLowerCase().includes(session.toLowerCase())) &&
       (page !== "security" || group(e) === "Blocked") &&
-      (!filter ||
-        status(e) === filter ||
-        (filter === "Blocked" && group(e) === "Blocked")) &&
+      (!filter || auth(e) === filter) &&
+      (!disposition || disp(e) === disposition) &&
       [
         e.agent,
         e.sid,
+        e.hash.slice(0, 10),
         scenarios[e.kind][3],
         scenarios[e.kind][2],
         scenarios[e.kind][5],
@@ -478,27 +658,62 @@ function filtered() {
   $("#results").innerHTML = table(hits, page === "audit");
 }
 function records() {
-  return (
-    (page === "audit"
-      ? '<div class="panel pad" style="margin-bottom:16px"><div class="bar"><h2>' +
-        log.length +
-        " audit entries</h2>" +
-        button("verify", icon("fingerprint") + "Verify chain") +
-        '</div><p id="verification">Each entry includes the previous hash. Verification checks this browser session only.</p></div>'
-      : "") +
-    '<div class="panel rows"><div class="flex filters"><input type="search" placeholder="Search agent, tool or session" aria-label="Search requests" id="query"><select aria-label="Filter outcomes" id="filter"><option value="">All outcomes</option>' +
-    (page === "security"
-      ? ["Blocked", "Quarantined"]
-      : ["Allowed", "Blocked", "Pending", "Quarantined"]
-    )
+  const choices = (id, name, values, value) =>
+    '<select id="' +
+    id +
+    '" aria-label="' +
+    name +
+    '"><option value="">All ' +
+    name +
+    "</option>" +
+    values
       .map(
         (s) =>
-          "<option " + (s === filter ? "selected" : "") + ">" + s + "</option>",
+          "<option " + (s === value ? "selected" : "") + ">" + s + "</option>",
       )
       .join("") +
-    "</select>" +
-    (session ? button("monitor", session + icon("x")) : "") +
-    '</div><div id="results"></div></div>'
+    "</select>";
+  const fields =
+    '<input type="text" id="sid" aria-label="Session ID" placeholder="Session ID..."><input type="text" aria-label="Server or tool" placeholder="Server or tool..." id="query">' +
+    choices(
+      "filter",
+      "Authorizations",
+      ["ALLOW", "BLOCK", "REQUIRE_APPROVAL"],
+      filter,
+    ) +
+    choices(
+      "disp",
+      "Dispositions",
+      ["ACCEPT", "RESTRICT", "QUARANTINE", "REJECT"],
+      disposition,
+    ) +
+    '<button class="btn btn-primary" type="submit">Apply Filters</button>';
+  return (
+    (page === "audit"
+      ? block(
+          "Hash-Chain Verification & Trace Viewer",
+          '<div class="flex-row">' +
+            button(
+              "verify",
+              "Inspect Trace & Verify Chain",
+              "btn btn-primary",
+            ) +
+            "<span>" +
+            log.length +
+            " entries in this tab</span></div>",
+          "Browser SHA-256 verification",
+        )
+      : "") +
+    '<section class="panel">' +
+    (page === "audit"
+      ? heading("Append-Only Audit Log", "Synthetic records")
+      : "") +
+    '<form class="filter-bar" id="filters">' +
+    fields +
+    '</form><div id="results"></div></section>' +
+    (page === "monitor"
+      ? '<section id="inspector" class="panel"><div class="empty-state"><strong>Select an execution row to inspect</strong>View request metadata, policy evaluation, and audit details.</div></section>'
+      : "")
   );
 }
 function cards(data) {
@@ -630,76 +845,225 @@ function cards(data) {
 }
 const handle = (e) => "{{vault:v1:sample_" + e.id + "}}";
 function policies() {
+  const kinds = ["read", "search", "mail", "review"];
+  const opt = (id, title, values) =>
+    '<div class="field"><label for="' +
+    id +
+    '">' +
+    title +
+    '</label><select id="' +
+    id +
+    '">' +
+    values
+      .map(([k, v]) => '<option value="' + k + '">' + v + "</option>")
+      .join("") +
+    "</select></div>";
+  const controls =
+    opt("role", "User Role", [
+      ["analyst", "Analyst"],
+      ["viewer", "Viewer"],
+    ]) +
+    opt(
+      "policy",
+      "Qualified Tool",
+      kinds.map((k) => [k, scenarios[k][2] + ":" + scenarios[k][3]]),
+    );
   return (
-    '<div class="cards"><section class="panel pad"><h2>Preview an analyst request</h2><p>This simplified simulator uses the example rules below.</p><label>Requested tool<select id="policy">' +
-    ["read", "mail", "review", "search"]
-      .map(
-        (k) =>
-          '<option value="' +
-          k +
-          '">' +
-          scenarios[k][2] +
-          ":" +
-          scenarios[k][3] +
-          "</option>",
-      )
-      .join("") +
-    '</select></label><div id="prediction"></div></section><section class="panel pad"><h2>Example rules</h2>' +
-    ["read", "mail", "review", "search"]
-      .map((k) =>
-        kv("<code>" + scenarios[k][5] + "</code>", badge(scenarios[k][4])),
-      )
-      .join("") +
-    "<p>Pending requests require a reviewer. The real gateway denies unmatched operations by default.</p></section></div>"
+    block(
+      "Policy Version",
+      '<div class="kv-grid">' +
+        [
+          ["Policy", "operations-demo"],
+          ["Rule Count", 4],
+          ["Defaults", chip("BLOCK") + " " + chip("REJECT")],
+        ]
+          .map(
+            ([k, v]) =>
+              '<div class="kv-item"><div class="kv-key">' +
+              k +
+              '</div><div class="kv-val mono">' +
+              v +
+              "</div></div>",
+          )
+          .join("") +
+        "</div>",
+    ) +
+    block(
+      "Policy Simulator",
+      '<div class="form-grid">' +
+        controls +
+        "</div>" +
+        button("evaluate", "Evaluate Policy", "btn btn-primary") +
+        '<div id="prediction" aria-live="polite"></div>',
+      "Synthetic dry run · No tool is executed",
+    ) +
+    block(
+      "Loaded Rules",
+      kinds
+        .map((k) =>
+          kv(
+            "<code>" + scenarios[k][5] + "</code>",
+            chip(auth({ outcome: scenarios[k][4] })),
+          ),
+        )
+        .join(""),
+      "Analyst examples",
+    )
   );
 }
 function predict() {
   const k = $("#policy").value,
-    s = scenarios[k];
+    s = scenarios[k],
+    viewer = $("#role").value === "viewer";
   $("#prediction").innerHTML =
-    badge(s[4]) +
     '<div class="note">' +
-    s[6] +
-    " " +
-    s[7] +
-    "</div>" +
-    button("run-" + k, "Run this example", "primary");
+    (viewer
+      ? chip("BLOCK") +
+        " DEFAULT_DENY · The viewer has no matching permission for this operation."
+      : chip(auth({ outcome: s[4] })) +
+        " " +
+        s[5] +
+        "<p>" +
+        s[7] +
+        "</p>" +
+        button("run-" + k, "Run this example", "btn btn-primary")) +
+    "</div>";
 }
 function render() {
+  document
+    .querySelectorAll("canvas")
+    .forEach((c) => Chart.getChart(c)?.destroy());
   nav();
   const data = current(),
     [, , title, desc] = pages[page];
+  let actions = "";
+  if (page === "overview")
+    actions =
+      '<select id="window" aria-label="Time window">' +
+      [
+        [1, "1 hour"],
+        [24, "24 hours"],
+        [168, "7 days"],
+        [720, "30 days"],
+      ]
+        .map(
+          ([n, l]) =>
+            '<option value="' +
+            n +
+            '" ' +
+            (n === hours ? "selected" : "") +
+            ">Last " +
+            l +
+            "</option>",
+        )
+        .join("") +
+      '</select><a class="btn btn-primary" href="#monitor">Live Monitoring</a>';
+  if (["monitor", "security", "audit"].includes(page))
+    actions = button("clear", "Clear Filters", "btn");
+  if (page === "audit")
+    actions += button("export", "Export Evidence (JSON)", "btn");
   $("#main").innerHTML =
-    '<div class="title"><div><h1>' +
+    '<div class="page-header"><div><h1 class="page-title">' +
     title +
-    "</h1><p>" +
+    '</h1><p class="page-subtitle">' +
     desc +
-    "</p></div>" +
-    button("scenarios", icon("play") + "Run scenario", "primary") +
-    "</div>" +
+    '</p></div><div class="page-actions">' +
+    actions +
+    "</div></div>" +
     (page === "overview"
       ? overview(data)
       : ["monitor", "security", "audit"].includes(page)
         ? records()
         : page === "policies"
           ? policies()
-          : cards(data)) +
-    '<p class="foot">Synthetic data · Browser simulation only · Blocked counts include withheld results.</p>';
+          : page === "settings"
+            ? block(
+                "Trust Boundary & MCP Topology",
+                '<div class="table-wrap"><img class="topology" src="topology.svg" alt="Gateway between client and isolated approval, storage and tool networks"></div>',
+                "Original deployment",
+              ) +
+              block(
+                "Demo Configuration",
+                kv("Mode", "Browser simulation") +
+                  kv("Data", "Synthetic") +
+                  kv("Policy", "operations-demo") +
+                  kv("Persistence", "Current tab only"),
+              )
+            : cards(data)) +
+    '<p class="foot">S.H.I.E.L.D · Interactive simulation · Synthetic data only</p>';
+  if ($("#window"))
+    $("#window").onchange = (e) => {
+      hours = Number(e.target.value);
+      render();
+    };
   if ($("#results")) {
-    $("#query").oninput = (e) => {
-      query = e.target.value;
+    $("#query").value = query;
+    $("#sid").value = session;
+    const apply = () => {
+      query = $("#query").value;
+      session = $("#sid").value;
+      filter = $("#filter").value;
+      disposition = $("#disp").value;
       filtered();
     };
-    $("#filter").onchange = (e) => {
-      filter = e.target.value;
-      filtered();
+    $("#filters").onsubmit = (ev) => {
+      ev.preventDefault();
+      apply();
     };
+    $("#filters").oninput = apply;
     filtered();
   }
   if ($("#policy")) {
-    $("#policy").onchange = predict;
-    predict();
+    $("#policy").onchange = $("#role").onchange = () => {
+      $("#prediction").textContent = "";
+    };
   }
+  ShieldCharts.hydrateAll($("#main"));
+}
+$("#global").onsubmit = (ev) => {
+  ev.preventDefault();
+  const q = $("#finder").value.trim();
+  navigate("monitor");
+  $("#query").value = q;
+  query = q;
+  filtered();
+  $("#finder").value = "";
+};
+function inlineInspect(id) {
+  const e = log[id - 1],
+    s = scenarios[e.kind];
+  const fields = [
+    ["Decision ID", e.hash.slice(0, 10)],
+    ["Session ID", e.sid],
+    ["Agent Identity", e.agent],
+    ["Qualified Tool", s[2] + ":" + s[3]],
+    ["Policy Version", "operations-demo"],
+    ["Matched Rules", s[5]],
+    ["Effective Permitted", auth(e) === "ALLOW" ? "OK" : "BLOCKED"],
+    ["Timestamp", date(e.t)],
+  ];
+  const el = $("#inspector");
+  el.innerHTML =
+    heading(
+      "Execution Inspector · " + e.hash.slice(0, 10),
+      chip(auth(e)) + " " + chip(disp(e)),
+    ) +
+    '<div class="kv-grid">' +
+    fields
+      .map(
+        ([k, v]) =>
+          '<div class="kv-item"><div class="kv-key">' +
+          k +
+          '</div><div class="kv-val mono">' +
+          v +
+          "</div></div>",
+      )
+      .join("") +
+    "</div><h3>Decision Reasons & Provenance</h3><p>" +
+    (e.ref ? "Reviewer outcome · " + e.outcome : s[7]) +
+    "</p>" +
+    button("detail-" + id, "View full trace", "btn btn-primary");
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function show(title, html) {
   panel.innerHTML =
@@ -837,7 +1201,7 @@ async function simulate(kind, id, outcome) {
       id,
     );
     await seal();
-    filter = query = session = "";
+    filter = query = session = disposition = "";
     render();
     inspect(e.id, true);
   } finally {
@@ -894,17 +1258,43 @@ document.addEventListener("click", async (ev) => {
   if (!cmd || busy) return;
   const [a, ...rest] = cmd.split("-"),
     arg = rest.join("-");
-  if (a === "menu") document.body.classList.toggle("open");
+  if (a === "menu") {
+    if (innerWidth <= 960) setMenu(!document.body.classList.contains("open"));
+    else {
+      const closed = $("#rail").classList.toggle("collapsed");
+      $("#menu").setAttribute("aria-expanded", String(!closed));
+    }
+  }
   if (a === "close") panel.close();
   if (a === "scenarios") scenariosMenu();
-  if (a === "verify") await verify();
-  if (a === "event") inspect(+arg);
-  if (a === "session") navigate("monitor", "", arg);
-  if (a === "stat")
-    navigate(
-      arg === "Pending" ? "approvals" : "monitor",
-      arg === "Requests" ? "" : arg,
+  if (a === "evaluate") predict();
+  if (a === "export") {
+    const link = document.createElement("a");
+    link.download = "S.H.I.E.L.D-demo-evidence.json";
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify({ synthetic: true, entries: log }, null, 2)], {
+        type: "application/json",
+      }),
     );
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  if (a === "verify") await verify();
+  if (a === "event") {
+    if (page === "monitor") inlineInspect(+arg);
+    else inspect(+arg);
+  }
+  if (a === "session") navigate("monitor", "", arg);
+  if (a === "stat") {
+    const [dest, value] = arg.split("/");
+    navigate(dest, value === "QUARANTINE" ? "" : value || "");
+    if (value === "QUARANTINE") {
+      disposition = value;
+      render();
+    }
+  }
+  if (a === "clear") navigate(page);
+  if (a === "detail") inspect(+arg);
   if (a === "monitor" || a === "audit") navigate(a);
   if (a === "run") await simulate(arg, 0);
   if (a === "approve" || a === "deny")
@@ -919,10 +1309,11 @@ document.addEventListener("click", async (ev) => {
     );
   if (a === "restart") {
     busy = true;
+    hours = 24;
     await reset();
     busy = false;
   }
-  if (a === "about") document.body.classList.remove("open");
+  if (a === "about") setMenu(false);
   if (a === "about")
     show(
       "Explore S.H.I.E.L.D",
@@ -935,8 +1326,7 @@ $("#menu").innerHTML = icon("menu");
 $("#reset").innerHTML = icon("rotate-ccw") + "<span>Reset demo</span>";
 async function start() {
   const route = location.hash.slice(1);
-  await reset();
-  if (route && route !== "overview") navigate(route);
+  await reset(route || "overview");
 }
 start().catch(() => {
   $("#main").textContent =
