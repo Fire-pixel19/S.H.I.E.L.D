@@ -9,35 +9,60 @@
     />
     <title>S.H.I.E.L.D · Security console</title>
     <link rel="icon" href="shield.svg" />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="icons.js"></script>
-    <script defer src="app.js"></script>
+    <link rel="stylesheet" href="console.css" />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script defer src="chart.umd.js"></script>
+    <script defer src="charts.js"></script>
+    <script defer src="icons.js?v=2"></script>
+    <script defer src="app.js?v=2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to dashboard</a>
-    <aside id="rail"></aside>
-    <div id="shade" data-action="menu"></div>
-    <header>
-      <button
-        id="menu"
-        aria-label="Toggle navigation"
-        data-action="menu"
-      ></button>
-      <a class="compact" href="#overview" aria-label="S.H.I.E.L.D overview"
-        ><img src="shield.svg" alt="" />S.H.I.E.L.D</a
-      ><span class="crumb">Workspace <span>/</span></span>
-      <strong id="page"></strong>
-      <span class="tag"
-        ><i></i> Interactive demo <span>· Synthetic data</span></span
-      >
-      <button
-        data-action="reset"
-        id="reset"
-        title="Reset demo"
-        aria-label="Reset demo"
-      ></button>
-    </header>
-    <main id="main" tabindex="-1"></main>
+    <div class="app-shell">
+      <aside id="rail" class="sidebar"></aside>
+      <div id="shade" data-action="menu"></div>
+      <div class="main-col">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              class="icon-btn"
+              id="menu"
+              aria-label="Toggle sidebar"
+              aria-controls="rail"
+              aria-expanded="false"
+              data-action="menu"
+            ></button>
+            <span class="badge badge-blue">Demo · Synthetic data</span>
+            <a href="#approvals" id="pending" class="badge badge-amber"></a>
+          </div>
+          <div class="topbar-right">
+            <form id="global" role="search">
+              <input
+                type="text"
+                id="finder"
+                aria-label="Global search"
+                placeholder="Search session, tool, decision..."
+                autocomplete="off"
+              />
+            </form>
+            <button
+              id="reset"
+              class="btn btn-sm"
+              data-action="reset"
+              title="Reset demo"
+              aria-label="Reset demo"
+            ></button>
+            <button
+              class="btn btn-sm btn-primary primary"
+              data-action="scenarios"
+            >
+              Run scenario
+            </button>
+          </div>
+        </header>
+        <main id="main" class="content" tabindex="-1"></main>
+      </div>
+    </div>
     <dialog aria-labelledby="panel-title"></dialog>
     <div id="notice" role="status"></div>
     <noscript>Enable JavaScript to explore the browser simulation.</noscript>
